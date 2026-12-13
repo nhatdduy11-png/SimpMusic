@@ -75,6 +75,8 @@ import com.maxrave.domain.data.model.metadata.Line
 import com.maxrave.simpmusic.ui.screen.player.content.NowPlayingContentActions
 import com.maxrave.simpmusic.ui.screen.player.content.NowPlayingContentState
 import com.maxrave.simpmusic.ui.screen.player.content.stripRichSyncTimestamps
+import com.maxrave.simpmusic.ui.theme.GlassAccent
+import com.maxrave.simpmusic.ui.theme.GlassSecondary
 import org.koin.compose.koinInject
 import androidx.navigation.NavController
 import com.maxrave.domain.data.model.streams.TimeLine
@@ -213,15 +215,11 @@ private fun empEasing(x: Float): Float =
 
 // Repeated lyrics palette tokens hoisted to file scope: avoids re-allocating
 // the same Color() objects on every recomposition of every line item.
-private val DimOriginalColor = Color.LightGray.copy(alpha = 0.35f)
-private val DimTranslatedColor = Color(0xFF97971A).copy(alpha = 0.3f)
-
-// A pronunciation guide sits BETWEEN the original and its translation in meaning, so it does the
-// same visually: neutral grey rather than the translation's yellow, dimmer than the original it
-// belongs to. Two values because the sung line lifts everything on it.
-private val DimRomanizedCurrentColor = Color.White.copy(alpha = 0.7f)
-private val DimRomanizedColor = Color.LightGray.copy(alpha = 0.3f)
-private val DimRichPendingColor = Color.LightGray.copy(alpha = 0.6f)
+private val DimOriginalColor = GlassSecondary.copy(alpha = 0.76f)
+private val DimTranslatedColor = GlassAccent.copy(alpha = 0.78f)
+private val DimRomanizedCurrentColor = GlassSecondary
+private val DimRomanizedColor = GlassSecondary.copy(alpha = 0.69f)
+private val DimRichPendingColor = GlassSecondary.copy(alpha = 0.72f)
 
 /**
  * The sheet's lines as they are RENDERED, plus the indices of the dots lines that were inserted
@@ -883,7 +881,7 @@ fun LyricsLineItem(
                     alignmentText = originalWords,
                     modifier = Modifier.fillMaxWidth(),
                     style = typo().bodyMedium,
-                    color = if (bold && isCurrent) Color.Yellow else DimTranslatedColor,
+                    color = if (bold && isCurrent) GlassAccent else DimTranslatedColor,
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
@@ -1047,7 +1045,7 @@ fun RichSyncLyricsLineItem(
                 alignmentText = originalWords,
                 modifier = Modifier.fillMaxWidth(),
                 style = translatedStyleOverride ?: typo().bodyMedium,
-                color = translatedColorOverride ?: if (isCurrent) Color.Yellow else DimTranslatedColor,
+                color = translatedColorOverride ?: if (isCurrent) GlassAccent else DimTranslatedColor,
             )
         }
 

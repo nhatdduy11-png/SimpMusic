@@ -209,11 +209,13 @@ import com.maxrave.simpmusic.ui.icon.Update
 import com.maxrave.simpmusic.ui.navigation.destination.list.AlbumDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.ArtistDestination
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
+import com.maxrave.simpmusic.ui.theme.ForceDarkContent
 import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
 import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
 import com.maxrave.simpmusic.ui.theme.LocalSheetOverDarkScreen
 import com.maxrave.simpmusic.ui.theme.SheetTheme
 import com.maxrave.simpmusic.ui.theme.seed
+import com.maxrave.simpmusic.ui.theme.smokedPanel
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.NowPlayingBottomSheetUIEvent
 import com.maxrave.simpmusic.viewModel.NowPlayingBottomSheetViewModel
@@ -383,7 +385,7 @@ fun InfoPlayerBottomSheet(
             onDismissRequest = {
                 onDismiss()
             },
-            containerColor = rememberSurfaceDarkColors().container,
+            containerColor = Color.Transparent,
             contentColor = Color.Transparent,
             dragHandle = {},
             scrimColor = Color.Black.copy(alpha = .5f),
@@ -518,14 +520,7 @@ fun InfoPlayerBottomSheet(
                 }
             }
 
-            Card(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight(),
-                shape = RectangleShape,
-                colors = CardDefaults.cardColors().copy(containerColor = rememberSurfaceDarkColors().container),
-            ) {
+            PlayerSheetSurface(Modifier.fillMaxWidth().fillMaxHeight()) {
                 Column(
                     modifier =
                         Modifier
@@ -1095,7 +1090,7 @@ fun QueueBottomSheet(
             onDismissRequest = {
                 onDismiss()
             },
-            containerColor = rememberSurfaceDarkColors().container,
+            containerColor = Color.Transparent,
             contentColor = Color.Transparent,
             dragHandle = {},
             scrimColor = Color.Black.copy(alpha = .5f),
@@ -1104,14 +1099,7 @@ fun QueueBottomSheet(
             contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
             shape = RectangleShape,
         ) {
-            Card(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight(),
-                shape = RectangleShape,
-                colors = CardDefaults.cardColors().copy(containerColor = rememberSurfaceDarkColors().container),
-            ) {
+            PlayerSheetSurface(Modifier.fillMaxWidth().fillMaxHeight()) {
                 Column(
                     modifier =
                         Modifier.padding(
@@ -1336,6 +1324,26 @@ fun QueueBottomSheet(
                 }
             }
         }
+    }
+}
+
+/** The song menu is also used outside the player, where it follows the normal sheet theme. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlayerSheetSurface(
+    modifier: Modifier = Modifier.fillMaxWidth().wrapContentHeight(),
+    inPlayer: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (inPlayer) {
+        ForceDarkContent {
+            Column(
+                modifier = Modifier.padding(8.dp).then(modifier).smokedPanel(RoundedCornerShape(28.dp)),
+                content = content,
+            )
+        }
+    } else {
+        SheetSurface(modifier = modifier, content = content)
     }
 }
 
@@ -1601,7 +1609,7 @@ fun NowPlayingBottomSheet(
             scrimColor = Color.Black.copy(alpha = .5f),
             contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         ) {
-            SheetSurface {
+            PlayerSheetSurface(inPlayer = song == null || queuePosition != null) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.verticalScroll(rememberScrollState()),

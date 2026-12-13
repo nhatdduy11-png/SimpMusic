@@ -65,6 +65,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -122,6 +123,7 @@ import com.maxrave.simpmusic.ui.screen.player.content.applemusic.rememberAppleMu
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
 import com.maxrave.simpmusic.ui.theme.seed
+import com.maxrave.simpmusic.ui.theme.smokedPanel
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.NowPlayingScreenData
 import com.maxrave.simpmusic.viewModel.SharedViewModel
@@ -312,20 +314,20 @@ fun FullscreenLyricsContent(
                 label = "sliderCrossfadeColor",
             )
             Box(modifier = Modifier.fillMaxSize()) {
-                // Animated gradient background, or the artwork one when that setting is on. The glass
-                // source whenever glass is on: the Desktop chrome draws from it, and so does the lyrics
-                // timing button on both platforms.
                 val backgroundModifier = if (LocalLiquidGlassEnabled.current) Modifier.layerBackdrop(backdrop) else Modifier
-                if (animatedBackground) {
-                    LyricsFlowBackground(
-                        artwork = screenDataState.bitmap,
-                        videoId = state.videoId,
-                        positionMs = timelineState.current,
-                        playing = controllerState.isPlaying,
-                        modifier = backgroundModifier,
-                    )
-                } else {
-                    AnimatedLyricsGradientBackground(color = color, modifier = backgroundModifier)
+                Box(backgroundModifier.fillMaxSize()) {
+                    if (animatedBackground) {
+                        LyricsFlowBackground(
+                            artwork = screenDataState.bitmap,
+                            videoId = state.videoId,
+                            positionMs = timelineState.current,
+                            playing = controllerState.isPlaying,
+                            dim = 0f,
+                        )
+                        Box(Modifier.matchParentSize().background(PlayerScrim))
+                    } else {
+                        LyricsArtworkBackground(screenDataState.bitmap, color)
+                    }
                 }
 
                 // ── Foreground content column ─────────────────────────────────────
@@ -489,6 +491,8 @@ fun FullscreenLyricsContent(
                             Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                .smokedPanel()
                                 // Same TOTAL gutter either way, just split differently. The Apple
                                 // renderer applies AppleMusicLyricPaddingX itself so its blur has
                                 // margin to spill into, so the sheet contributes the remainder — the
@@ -498,9 +502,9 @@ fun FullscreenLyricsContent(
                                 .padding(
                                     horizontal =
                                         if (fullscreenAppleLyrics) {
-                                            FULLSCREEN_LYRICS_GUTTER - AppleMusicLyricPaddingX
+                                            FULLSCREEN_LYRICS_GUTTER - 12.dp - AppleMusicLyricPaddingX
                                         } else {
-                                            FULLSCREEN_LYRICS_GUTTER
+                                            FULLSCREEN_LYRICS_GUTTER - 12.dp
                                         },
                                 ),
                     ) {
@@ -514,13 +518,18 @@ fun FullscreenLyricsContent(
 
                     // Progress Bar and Time - Always visible
                     LeftToRight {
-                        Column {
+                        Column(
+                            Modifier
+                                .padding(horizontal = 12.dp, vertical = 4.dp)
+                                .smokedPanel()
+                                .padding(bottom = 8.dp),
+                        ) {
                             // Real Slider
                             Box(
                                 Modifier
                                     .padding(
                                         top = 15.dp,
-                                    ).padding(horizontal = 40.dp),
+                                    ).padding(horizontal = 28.dp),
                             ) {
                                 Box(
                                     modifier =
@@ -637,7 +646,7 @@ fun FullscreenLyricsContent(
                                     Row(
                                         Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 40.dp),
+                                            .padding(horizontal = 28.dp),
                                     ) {
                                         Text(
                                             text = if (timelineState.isLive) "" else formatDuration(timelineState.current),
@@ -707,7 +716,7 @@ fun FullscreenLyricsContent(
                                                 Modifier
                                                     .height(32.dp)
                                                     .fillMaxWidth()
-                                                    .padding(horizontal = 40.dp),
+                                                    .padding(horizontal = 28.dp),
                                         ) {
                                             IconButton(
                                                 modifier =
@@ -864,9 +873,11 @@ private fun FullscreenLyricsLandscape(
                     videoId = state.videoId,
                     positionMs = state.timelineState.current,
                     playing = state.controllerState.isPlaying,
+                    dim = 0f,
                 )
+                Box(Modifier.matchParentSize().background(PlayerScrim))
             } else {
-                AnimatedLyricsGradientBackground(color = color)
+                LyricsArtworkBackground(state.screenData.bitmap, color)
             }
         }
         Row(
@@ -899,6 +910,8 @@ private fun FullscreenLyricsLandscape(
                                 // Every style row carries its own 20dp side gutters, so a column
                                 // 40dp wider than the artwork lines the rows up with its edges.
                                 .width(artworkSize + 40.dp)
+                                .smokedPanel()
+                                .padding(vertical = 12.dp)
                                 // A short landscape window — a phone on its side — cannot fit the
                                 // artwork, the row and the transport at once. Scrolling keeps every
                                 // control full size where the column would otherwise squash the last.
@@ -992,7 +1005,9 @@ private fun FullscreenLyricsLandscape(
                     Modifier
                         .weight(0.55f)
                         .fillMaxHeight()
-                        .padding(end = 32.dp),
+                        .padding(start = 8.dp, end = 20.dp)
+                        .smokedPanel()
+                        .padding(horizontal = 12.dp),
             ) {
                 FullscreenLyricsList(
                     lyricsData = state.screenData.lyricsData,
@@ -1222,6 +1237,16 @@ private fun FullscreenLyricsList(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun LyricsArtworkBackground(artwork: ImageBitmap?, color: Color) {
+    if (artwork != null && isLyricsBlurSupported()) {
+        PlayerArtworkBackdrop(artwork, color)
+    } else {
+        AnimatedLyricsGradientBackground(color)
+        Box(Modifier.fillMaxSize().background(PlayerScrim))
     }
 }
 

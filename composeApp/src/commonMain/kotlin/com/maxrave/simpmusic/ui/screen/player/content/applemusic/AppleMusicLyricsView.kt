@@ -61,6 +61,7 @@ import com.maxrave.simpmusic.ui.icon.ThumbsUpDown
 import com.maxrave.simpmusic.ui.screen.player.content.NowPlayingContentActions
 import com.maxrave.simpmusic.ui.screen.player.content.NowPlayingContentState
 import com.maxrave.simpmusic.ui.screen.player.content.canVote
+import com.maxrave.simpmusic.ui.theme.smokedPanel
 import com.maxrave.simpmusic.viewModel.LyricsProvider
 import com.maxrave.simpmusic.viewModel.NowPlayingScreenData
 import com.maxrave.simpmusic.viewModel.UIEvent
@@ -172,6 +173,8 @@ internal fun AppleMusicLyricsView(
             modifier =
                 Modifier
                     .weight(1f)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                    .smokedPanel()
                     .nestedScroll(scrollWakesControls)
                     // The lyric LINES consume their own taps to seek, so this only ever fires on
                     // the gutter and the gaps between lines — which is exactly the "tap the page,

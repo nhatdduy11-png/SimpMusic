@@ -109,6 +109,7 @@ import com.maxrave.simpmusic.ui.icon.SubtitlesOff
 import com.maxrave.simpmusic.ui.icon.ThumbsUpDown
 import com.maxrave.simpmusic.ui.theme.blackMoreOverlay
 import com.maxrave.simpmusic.ui.theme.overlay
+import com.maxrave.simpmusic.ui.theme.smokedPanel
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.LyricsProvider
 import com.maxrave.simpmusic.viewModel.UIEvent
@@ -579,10 +580,7 @@ internal fun ExpressiveBelowTheFold(
             visible = state.screenData.lyricsData != null,
             modifier = Modifier.padding(top = 10.dp),
         ) {
-            Surface(
-                shape = ExpressiveCardShape,
-                color = colorScheme.surfaceContainer,
-            ) {
+            Box(Modifier.fillMaxWidth().smokedPanel(ExpressiveCardShape)) {
                 Column(modifier = Modifier.padding(15.dp)) {
                     Spacer(modifier = Modifier.height(5.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -688,7 +686,7 @@ internal fun ExpressiveBelowTheFold(
                                 onLineClick = { f ->
                                     actions.onUIEvent(UIEvent.UpdateProgress(f))
                                 },
-                                backgroundColor = colorScheme.surfaceContainer,
+                                backgroundColor = Color.Transparent,
                             )
                         }
                     }
@@ -768,8 +766,10 @@ internal fun ExpressiveBelowTheFold(
                 onClick = {
                     actions.onNavigateToArtist()
                 },
+                modifier = Modifier.smokedPanel(ExpressiveCardShape),
                 shape = ExpressiveCardShape,
-                color = colorScheme.surfaceContainer,
+                color = Color.Transparent,
+                contentColor = colorScheme.onSurface,
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     // Artwork occupies the top of the card; only the section label sits on
@@ -845,8 +845,10 @@ internal fun ExpressiveBelowTheFold(
         // Description card
         AnimatedVisibility(visible = state.screenData.songInfoData != null) {
             Surface(
+                modifier = Modifier.smokedPanel(ExpressiveCardShape),
                 shape = ExpressiveCardShape,
-                color = colorScheme.surfaceContainer,
+                color = Color.Transparent,
+                contentColor = colorScheme.onSurface,
             ) {
                 Column(
                     Modifier

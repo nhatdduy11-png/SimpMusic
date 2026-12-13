@@ -97,6 +97,7 @@ import com.maxrave.simpmusic.extension.titleMarquee
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.LyricText
 import com.maxrave.simpmusic.ui.component.ExplicitBadge
+import com.maxrave.simpmusic.ui.component.PlayerArtworkBackdrop
 import com.maxrave.simpmusic.ui.component.heartBurst
 import com.maxrave.simpmusic.ui.component.rememberHeartBurstState
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
@@ -117,6 +118,7 @@ import com.maxrave.simpmusic.ui.screen.player.content.expressive.ExpressiveTrans
 import com.maxrave.simpmusic.ui.screen.player.content.expressive.WavySeekBar
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.seed
+import com.maxrave.simpmusic.ui.theme.smokedPanel
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.UIEvent
 import kotlinx.coroutines.Dispatchers
@@ -290,17 +292,16 @@ private fun NowPlayingM3ExpressiveLayout(
         }
     }
 
-    Box {
+    Box(Modifier.background(Color.Black)) {
+        if (state.showHideMiddleLayout) {
+            PlayerArtworkBackdrop(state.screenData.bitmap, state.startColor.value, Modifier.matchParentSize())
+        }
         Column(
             Modifier
                 .verticalScroll(
                     state.mainScrollState,
                     enabled = state.isExpanded,
-                )
-                // Tonal design: the page is a plain surface — the artwork card carries the
-                // color. While a canvas is active (showHideMiddleLayout is false exactly
-                // then) the page goes flat black instead, exactly like Classic.
-                .background(if (state.showHideMiddleLayout) colorScheme.surface else Color.Black),
+                ),
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
                 // === 4. Artwork pager — same state/sync as Classic, card presentation ===
@@ -514,6 +515,7 @@ private fun NowPlayingM3ExpressiveLayout(
                             Column(
                                 Modifier
                                     .alpha(m3eControlsAlpha)
+                                    .padding(horizontal = 10.dp)
                                     .onGloballyPositioned {
                                         infoLayoutHeightDp =
                                             with(localDensity) {
@@ -522,7 +524,9 @@ private fun NowPlayingM3ExpressiveLayout(
                                                     .value
                                                     .toInt()
                                             }
-                                    },
+                                    }
+                                    .smokedPanel()
+                                    .padding(vertical = 8.dp),
                             ) {
                                 ExpressiveTrackInfoRow(state = state, actions = actions)
                                 if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) {
@@ -1086,7 +1090,7 @@ private fun RowScope.ExpressiveConnectedSlot(
     content: @Composable () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val container = if (active) colorScheme.primaryContainer else colorScheme.surfaceContainerHigh
+    val container = if (active) colorScheme.primaryContainer else Color.White.copy(alpha = 0.08f)
     if (onClick != null) {
         Surface(
             onClick = onClick,

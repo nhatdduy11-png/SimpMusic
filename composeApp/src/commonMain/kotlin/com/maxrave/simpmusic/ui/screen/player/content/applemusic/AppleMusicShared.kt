@@ -111,6 +111,7 @@ import com.maxrave.simpmusic.ui.screen.player.content.NowPlayingContentActions
 import com.maxrave.simpmusic.ui.screen.player.content.NowPlayingContentState
 import com.maxrave.simpmusic.ui.screen.player.content.YouTubeLikedGlyph
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
+import com.maxrave.simpmusic.ui.theme.smokedPanel
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.UIEvent
 import org.jetbrains.compose.resources.stringResource
@@ -1037,13 +1038,21 @@ internal fun AppleMusicBottomCluster(
     topPadding: Dp = 8.dp,
 ) {
     val localDensity = LocalDensity.current
-    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = topPadding)) {
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+                .smokedPanel()
+                .padding(horizontal = 10.dp)
+                .padding(top = topPadding.coerceAtLeast(10.dp)),
+    ) {
         if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) {
             AppleMusicPlaybackControls(state = state, actions = actions, typography = typography)
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             deviceVolumeController?.let { controller ->
                 AppleMusicVolumeRow(controller = controller)
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(16.dp))
             }
         } else {
             Spacer(modifier = Modifier.height(16.dp))

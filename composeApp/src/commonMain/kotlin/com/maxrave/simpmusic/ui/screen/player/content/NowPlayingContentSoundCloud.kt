@@ -141,6 +141,7 @@ import com.maxrave.simpmusic.ui.screen.player.content.soundcloud.rememberSteadyP
 import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
 import com.maxrave.simpmusic.ui.theme.scaledSp
 import com.maxrave.simpmusic.ui.theme.seed
+import com.maxrave.simpmusic.ui.theme.smokedPanel
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.SoundCloudPlayerViewModel
 import com.maxrave.simpmusic.viewModel.UIEvent
@@ -623,7 +624,9 @@ private fun NowPlayingSoundCloudLayout(
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .onSizeChanged { lowerBlockHeight.intValue = it.height }
-                        .padding(bottom = CARD_PADDING),
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
+                        .smokedPanel()
+                        .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // Height reserved whether or not a comment is up, so the waveform never moves.
@@ -697,7 +700,8 @@ private fun NowPlayingSoundCloudLayout(
                         .fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.navigationBars)
                         .height(ACTION_ROW_HEIGHT)
-                        .padding(horizontal = 8.dp),
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                        .smokedPanel(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1044,7 +1048,7 @@ private fun RoundButtonSurface(
     // A 1dp highlight, as on the other small round glass buttons: a circle this size catches only a
     // short arc of the default directional rim and reads as rimless.
     LiquidGlassContainer(backdrop = backdrop, modifier = Modifier.size(size), highlight = Highlight(width = 1.dp)) {
-        IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxSize(), content = content)
+        IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxSize().smokedPanel(CircleShape), content = content)
     }
 }
 
@@ -1224,7 +1228,7 @@ private val LYRIC_STRIP_SPACING = 4.dp
 // the scheme's scrim (the owner's call, so the white line reads on any cover). Both ramp in over this
 // band above the line; the scrim then keeps darkening down to the bottom.
 private val LOWER_FADE_BAND = 80.dp
-private val LOWER_BLUR = 32.dp
+private val LOWER_BLUR = 56.dp
 private const val LOWER_SCRIM_AT_LINE = 0.6f
 private const val LOWER_SCRIM_AT_BOTTOM = 0.85f
 private val COMMENT_BOX_HEIGHT = 40.dp
