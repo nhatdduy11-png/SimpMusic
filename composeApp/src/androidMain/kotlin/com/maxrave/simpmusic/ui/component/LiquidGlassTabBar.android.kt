@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MutatorMutex
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -38,7 +38,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
@@ -50,16 +49,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
-import androidx.compose.ui.util.lerp
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.colorControls
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.shadow.InnerShadow
-import com.kyant.backdrop.shadow.Shadow
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
+import com.maxrave.simpmusic.ui.theme.GlassSecondary
+import com.maxrave.simpmusic.ui.theme.GlassSelection
+import com.maxrave.simpmusic.ui.theme.smokedGlass
 import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
 import com.maxrave.simpmusic.ui.theme.typo
 import kotlinx.coroutines.CoroutineScope
@@ -71,7 +64,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlin.math.sign
 
 private val CapsuleShape = RoundedCornerShape(percent = 50)
 private val TabWidth = 96.dp
@@ -86,7 +78,7 @@ private val BarInset = 6.dp
  *
  * Three stacked layers (bottom → top):
  *  1. a dark, luminance-adaptive glass **capsule** (the same [drawInteractiveGlass] as the MiniPlayer),
- *  2. a **frosted blob** that slides to the selected tab, squashing/stretching with
+ *  2. a **tinted pill** that slides to the selected tab, squashing/stretching with
  *     drag velocity (`DampedDragAnimation`) — the selection indicator, and
  *  3. crisp **icons + labels** on top (so the active label stays sharp, unlike when
  *     the blob is drawn over it).
@@ -144,9 +136,7 @@ fun LiquidGlassTabBar(
                 valueRange = 0f..(tabsCount - 1).toFloat(),
                 visibilityThreshold = 0.001f,
                 initialScale = 1f,
-                // On press the blob inflates from 56dp up to ~76dp — past the 64dp bar height — so it
-                // visibly bulges out of the capsule row (Apple Music style), then springs back on release.
-                pressedScale = 76f / 56f,
+                pressedScale = 1.06f,
                 onDragStarted = { draggedFlag[0] = false },
                 onDragStopped = {
                     if (draggedFlag[0]) {
@@ -195,16 +185,24 @@ fun LiquidGlassTabBar(
                 .pointerInput(barInteraction) { barInteraction.detectPress(this) },
         contentAlignment = Alignment.CenterStart,
     ) {
-        // 1) Dark frosted glass capsule — the exact same glass the MiniPlayer uses, so the bottom
-        // bar and the mini player read as one material (drawInteractiveGlass, no white veil).
-        // barInteraction makes the whole capsule respond to a press (scale + touch glow) like iOS;
-        // it's observe-only, so tab taps and the blob drag keep working.
-        Box(Modifier.matchParentSize().drawInteractiveGlass(isDark, backdrop, layer, { luminance.value }, CapsuleShape, barInteraction))
+        Box(
+            Modifier
+                .matchParentSize()
+                .drawInteractiveGlass(
+                    isDark,
+                    backdrop,
+                    layer,
+                    { luminance.value },
+                    CapsuleShape,
+                    barInteraction,
+                    pressedScale = 1.025f,
+                )
+                .smokedGlass(CapsuleShape),
+        )
 
         // The bar may be handed any width from the folded circle up to its full width, and the glass
         // above follows it. The blob and the tabs keep their full-width layout and are clipped to
-        // the glass instead, so a growing glass uncovers them from the start edge. The clip is off
-        // at rest, where the pressed blob has to bulge out of the capsule.
+        // the glass as it expands from the start edge.
         Box(Modifier.matchParentSize().unfoldingTabs(fullWidth, CapsuleShape)) {
             Box(
                 Modifier
@@ -212,7 +210,7 @@ fun LiquidGlassTabBar(
                     .size(fullWidth, BarHeight),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                // 2) Frosted blob selection indicator — slides behind the icons.
+                // 2) Tinted pill selection indicator — slides behind the icons.
                 Box(
                     Modifier
                         .graphicsLayer {
@@ -222,55 +220,12 @@ fun LiquidGlassTabBar(
                             translationX =
                                 (if (isLtr) dampedDrag.value else (tabsCount - 1) - dampedDrag.value) * tabWidthPx +
                                 BarInset.toPx()
-                        }.drawBackdrop(
-                            backdrop = backdrop,
-                            shape = { CapsuleShape },
-                            effects = {
-                                // Luminance only drives the blur here (frosted pill); brightness/contrast stay
-                                // neutral and the "đục đen" darkening is applied in onDrawSurface.
-                                val l = (luminance.value * 2f - 1f).let { sign(it) * it * it }
-                                val progress = dampedDrag.pressProgress
-                                vibrancy()
-                                colorControls(
-                                    brightness = 0.05f,
-                                    contrast = 1f,
-                                    saturation = 1.5f,
-                                )
-                                blur(
-                                    // Stronger than the bar's blur so the active pill reads as a clearly
-                                    // frosted surface (the previous amount was too weak / too close to the bar).
-                                    (
-                                        (if (l > 0f) lerp(8f.dp.toPx(), 16f.dp.toPx(), l) else lerp(8f.dp.toPx(), 2f.dp.toPx(), -l)) +
-                                            20f.dp.toPx()
-                                    ) * LiquidGlassLook.blurFactor,
-                                )
-                                lens(10f.dp.toPx() * progress, 14f.dp.toPx() * progress, chromaticAberration = true)
-                            },
-                            highlight = { Highlight.Default.copy(alpha = 0.6f) },
-                            shadow = { Shadow(radius = 4f.dp, alpha = 0.4f) },
-                            innerShadow = {
-                                val progress = dampedDrag.pressProgress
-                                InnerShadow(radius = 8f.dp * progress, alpha = progress)
-                            },
-                            layerBlock = {
-                                scaleX = dampedDrag.scaleX
-                                scaleY = dampedDrag.scaleY
-                                val velocity = dampedDrag.velocity / 10f
-                                scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
-                                scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
-                            },
-                            onDrawSurface = {
-                                // Active pill sits a touch above the bar. Dark theme: "đục đen" (black veil that
-                                // scales with the backdrop). Light theme: only a faint grey so the pill stays
-                                // clearly lighter than a heavy slab — the highlight/shadow do the separating.
-                                val lumNorm = ((luminance.value - 0.3f) / 0.5f).coerceIn(0f, 1f)
-                                val darken =
-                                    if (isDark) lerp(0.22f, 0.55f, lumNorm) else lerp(0.06f, 0.14f, lumNorm)
-                                // The pill keeps its own black veil, light theme included; drawGlassVeil follows
-                                // the Settings glass look with it like every other glass surface.
-                                drawGlassVeil(isDark, darken, Color.Black)
-                            },
-                        ).width(tabWidth)
+                            val velocity = dampedDrag.velocity / 10f
+                            alpha = 0.9f + 0.1f * dampedDrag.pressProgress
+                            scaleX = dampedDrag.scaleX / (1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f))
+                            scaleY = dampedDrag.scaleY * (1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f))
+                        }.background(GlassSelection, CapsuleShape)
+                        .width(tabWidth)
                         .height(BlobHeight),
                 )
 
@@ -340,7 +295,7 @@ private fun LiquidGlassTab(
     width: Dp,
     onClick: () -> Unit,
 ) {
-    val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    val color = if (selected) Color.White else GlassSecondary
     Column(
         Modifier
             .width(width)

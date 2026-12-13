@@ -44,6 +44,10 @@ import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.MixForYouDestination
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
+import com.maxrave.simpmusic.ui.theme.GlassSecondary
+import com.maxrave.simpmusic.ui.theme.GlassSelection
+import com.maxrave.simpmusic.ui.theme.glassPress
+import com.maxrave.simpmusic.ui.theme.smokedGlass
 import com.maxrave.simpmusic.ui.theme.typo
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -51,13 +55,7 @@ import simpmusic.composeapp.generated.resources.*
 import kotlin.math.roundToInt
 import kotlin.reflect.KClass
 
-/**
- * The phone bottom bar with liquid glass OFF: the same floating capsule-and-FAB form as the glass
- * bar, drawn flat. One capsule of tabs (Search stays out — it is the round button beside it, the
- * same split the glass bar makes), a sliding rounded indicator instead of the frosted blob, solid
- * theme surfaces instead of refraction. Geometry mirrors the glass bar so switching the setting
- * changes the material, not the layout: 96dp tab cap, 64dp bar, 56dp indicator and FAB.
- */
+/** Floating navigation with a spring indicator and a separate search button. */
 @Composable
 fun AppBottomNavigationBar(
     startDestination: Any = HomeDestination,
@@ -169,8 +167,6 @@ internal fun FlatTabBar(
     modifier: Modifier = Modifier,
     collapsedContent: (@Composable () -> Unit)? = null,
 ) {
-    val capsuleColor = MaterialTheme.colorScheme.surfaceContainer
-    val indicatorColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val tabWidth = flatTabWidth(tabs.size, availableWidth)
     val fullWidth = tabWidth * tabs.size + CapsuleInset * 2
     val selectedPosition = tabs.indexOfFirst { it.ordinal == selectedIndex }
@@ -190,9 +186,8 @@ internal fun FlatTabBar(
             modifier
                 .height(FlatBarHeight)
                 .width(fullWidth)
-                // Also what cuts the full-width tabs down to the surface while the bar is folding.
-                .clip(RoundedCornerShape(FlatBarHeight / 2))
-                .background(capsuleColor),
+                .glassPress()
+                .smokedGlass(),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(Modifier.matchParentSize().unfoldingTabs(fullWidth, clipShape = null)) {
@@ -233,18 +228,13 @@ internal fun FlatTabBar(
                                 .offset(x = indicatorOffset)
                                 .size(width = tabWidth, height = FlatIndicatorHeight)
                                 .clip(RoundedCornerShape(FlatIndicatorHeight / 2))
-                                .background(indicatorColor),
+                                .background(GlassSelection),
                     )
                 }
                 Row {
                     tabs.forEachIndexed { position, screen ->
                         val selected = position == activePosition
-                        val contentColor =
-                            if (selected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
+                        val contentColor = if (selected) Color.White else GlassSecondary
                         Column(
                             modifier =
                                 Modifier
@@ -288,24 +278,13 @@ internal fun FlatSearchButton(
         modifier =
             modifier
                 .size(FlatIndicatorHeight)
-                .clip(CircleShape)
-                .background(
-                    if (selected) {
-                        MaterialTheme.colorScheme.surfaceContainerHighest
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainer
-                    },
-                ).clickable(onClick = onClick),
+                .glassPress()
+                .smokedGlass()
+                .background(if (selected) GlassSelection else Color.Transparent, CircleShape)
+                .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        CompositionLocalProvider(
-            LocalContentColor provides
-                if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-        ) {
+        CompositionLocalProvider(LocalContentColor provides Color.White) {
             BottomNavScreen.Search.icon()
         }
     }

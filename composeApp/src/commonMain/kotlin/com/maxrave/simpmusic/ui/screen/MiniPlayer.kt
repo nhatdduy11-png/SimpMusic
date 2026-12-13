@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.LinearEasing
@@ -58,11 +57,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -99,8 +98,9 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
-import androidx.navigation.NavController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
+import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_MEDIUM_LOWER_BOUND
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -136,7 +136,10 @@ import com.maxrave.simpmusic.ui.icon.VolumeOff
 import com.maxrave.simpmusic.ui.icon.VolumeUp
 import com.maxrave.simpmusic.ui.screen.player.content.toAudioQualityLabel
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
-import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
+import com.maxrave.simpmusic.ui.theme.GlassAccent
+import com.maxrave.simpmusic.ui.theme.GlassSecondary
+import com.maxrave.simpmusic.ui.theme.glassPress
+import com.maxrave.simpmusic.ui.theme.smokedGlass
 import com.maxrave.simpmusic.ui.theme.scaledSp
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.SharedViewModel
@@ -185,25 +188,30 @@ fun MiniPlayer(
 
     val layer = rememberGraphicsLayer()
 
-    // Glass needs both the luminance sampling loop that drives it and the theme-following text
-    // colour; without the loop the glass sits at luminance 0, a 2dp blur and a 0.12 darken, which
-    // reads as a smear. The setting governs the Android card and the Desktop capsule alike.
     val useGlassSurface = isLiquidGlassEnabled == DataStoreManager.TRUE
     val luminance = rememberGlassLuminance(layer, enabled = useGlassSurface && isVisible)
-
-    val isDarkTheme = LocalIsDarkTheme.current
-    val textColor by animateColorAsState(
-        // With liquid glass the surface follows the theme (light = frosted white → black text);
-        // without it, the card is a theme surface, so its foreground token.
-        targetValue =
-            if (useGlassSurface) {
-                if (isDarkTheme) Color.White else Color.Black
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            },
-        label = "MiniPlayerTextColor",
-        animationSpec = tween(500),
-    )
+    val textColor = Color.White
+    val compact =
+        getPlatform() != Platform.Desktop ||
+            !currentWindowAdaptiveInfo().windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val surface =
+        modifier
+            .preferredFrameRate(MINI_PLAYER_FRAME_RATE)
+            .glassPress()
+            .then(
+                if (useGlassSurface) {
+                    Modifier.liquidGlass(
+                        backdrop,
+                        layer,
+                        luminance,
+                        CircleShape,
+                        interactive = false,
+                        blurScale = if (compact) 1f else 1.2f,
+                    )
+                } else {
+                    Modifier
+                },
+            ).smokedGlass()
 
     val (songEntity, setSongEntity) =
         remember {
@@ -276,40 +284,15 @@ fun MiniPlayer(
         job4.join()
     }
 
-    if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) {
-        // One shape for both the Card and the clip below. They must not diverge: the clip wraps
-        // the Card's own background draw, so the larger radius wins and silently becomes the
-        // visible one.
-        val miniPlayerShape = CircleShape
-        // Without glass the card follows the theme, not the playing artwork.
-        val cardColor =
-            if (isLiquidGlassEnabled == DataStoreManager.TRUE) {
-                Color.Transparent
-            } else {
-                // Same opaque surface as the bottom bar capsule, so the two floating surfaces read as one set.
-                MaterialTheme.colorScheme.surfaceContainer
-            }
-        // The flat (default) card: round artwork and controls sitting in filled circles. Glass keeps its own look.
-        val isFlat = isLiquidGlassEnabled != DataStoreManager.TRUE
+    if (compact) {
+        val isFlat = !useGlassSurface
         Card(
-            shape = miniPlayerShape,
-            colors =
-                CardDefaults.cardColors(
-                    containerColor = cardColor,
-                    disabledContainerColor = cardColor,
-                ),
+            shape = CircleShape,
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
             modifier =
-                modifier
-                    .preferredFrameRate(MINI_PLAYER_FRAME_RATE)
+                surface
                     .then(
-                        if (isLiquidGlassEnabled == DataStoreManager.TRUE) {
-                            Modifier.liquidGlass(backdrop, layer, luminance, RoundedCornerShape(16.dp))
-                        } else {
-                            Modifier
-                        },
-                    ).then(
                         Modifier
-                            .clip(miniPlayerShape)
                             .offset { IntOffset(0, offsetY.value.roundToInt()) }
                             .clickable(
                                 onClick = onClick,
@@ -409,8 +392,8 @@ fun MiniPlayer(
                                     CircularWavyProgressIndicator(
                                         progress = { animatedProgress },
                                         modifier = Modifier.fillMaxSize(),
-                                        color = MaterialTheme.colorScheme.primary,
-                                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        color = GlassAccent,
+                                        trackColor = Color.White.copy(alpha = 0.22f),
                                         stroke = ringStroke,
                                         trackStroke = ringStroke,
                                         // A raw 0/1, never a tweened value: the node animates amplitude
@@ -505,7 +488,7 @@ fun MiniPlayer(
                                                 text = (songEntity?.artistName?.connectArtists() ?: ""),
                                                 style = if (isFlat) typo().bodySmall.copy(fontSize = scaledSp(10)) else typo().bodySmall,
                                                 maxLines = 1,
-                                                color = if (isFlat) MaterialTheme.colorScheme.onSurfaceVariant else textColor,
+                                                color = GlassSecondary,
                                                 modifier =
                                                     Modifier
                                                         .weight(1f)
@@ -524,7 +507,7 @@ fun MiniPlayer(
                     }
                     // Flat: 40dp in the 56dp pill leaves an even 8dp ring.
                     val controlSize = if (isFlat) 40.dp else 48.dp
-                    val playColor = if (isFlat) MaterialTheme.colorScheme.onPrimary else textColor
+                    val playColor = if (isFlat) Color.Black else textColor
                     Spacer(modifier = Modifier.width(if (isFlat) 8.dp else 15.dp))
                     // background(shape), not clip: the heart's like-burst draws outside its bounds.
                     Box(
@@ -532,7 +515,7 @@ fun MiniPlayer(
                             if (isFlat) {
                                 Modifier
                                     .size(controlSize)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
+                                    .background(Color.White.copy(alpha = 0.09f), CircleShape)
                             } else {
                                 Modifier
                             },
@@ -547,7 +530,7 @@ fun MiniPlayer(
                         modifier =
                             Modifier
                                 .size(controlSize)
-                                .then(if (isFlat) Modifier.background(MaterialTheme.colorScheme.primary, CircleShape) else Modifier),
+                                .then(if (isFlat) Modifier.background(GlassAccent, CircleShape) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
                         Crossfade(targetState = loading, label = "") {
@@ -601,10 +584,6 @@ fun MiniPlayer(
             }
         }
     } else {
-        // Desktop bottom bar surface follows the theme (haze over content), so text and controls
-        // use the theme foreground token instead of the artwork-luminance colour.
-        val textColor = MaterialTheme.colorScheme.onBackground
-
         // Crossfade cue: a label on the artist line, nothing on the bar itself. The Now Playing
         // screen cycles the track through hues for this, which on a 2dp hairline reads as a
         // rendering fault rather than as a transition.
@@ -656,23 +635,9 @@ fun MiniPlayer(
         // Apple Music-style floating capsule: transport on the left, the track and its slim
         // progress slider in the middle, the action cluster on the right. Size and placement come
         // from the caller (App.kt), so the capsule keeps a fixed width and floats over content.
-        // Without glass it is an opaque theme surface, the Android flat card's colour; a haze blur
-        // instead gives a dark smear rather than a floating pill.
-        val capsuleShape = RoundedCornerShape(50)
         val density = LocalDensity.current
         Box(
-            modifier
-                .preferredFrameRate(MINI_PLAYER_FRAME_RATE)
-                .then(
-                    if (useGlassSurface) {
-                        Modifier.liquidGlass(backdrop, layer, luminance, capsuleShape, blurScale = 1.2f)
-                    } else {
-                        Modifier.background(MaterialTheme.colorScheme.surfaceContainer, capsuleShape)
-                    },
-                ).clip(capsuleShape)
-                .clickable {
-                    onClick()
-                },
+            surface.clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             Row(
@@ -695,9 +660,7 @@ fun MiniPlayer(
                         isSmallSize = true,
                         plainPlayPause = true,
                         horizontalPadding = 0.dp,
-                        // Dark keeps the familiar seed; light needs the darker seed-derived
-                        // primary or the active state washes out on the light glass.
-                        activeColor = if (isDarkTheme) com.maxrave.simpmusic.ui.theme.seed else MaterialTheme.colorScheme.primary,
+                        activeColor = GlassAccent,
                         contentColor = textColor,
                     ) {
                         sharedViewModel.onUIEvent(it)
@@ -796,7 +759,7 @@ fun MiniPlayer(
                                     modifier =
                                         Modifier
                                             .fillMaxSize()
-                                            .background(Color.Black.copy(alpha = 0.4f))
+                                            .background(Color.Black.copy(alpha = 0.62f))
                                             .clickable(onClick = onOpenFullscreenLyrics),
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -805,7 +768,7 @@ fun MiniPlayer(
                                             Modifier
                                                 .size(24.dp)
                                                 .clip(CircleShape)
-                                                .background(Color.White.copy(alpha = 0.24f)),
+                                                .background(Color.White.copy(alpha = 0.08f)),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Icon(
@@ -849,7 +812,7 @@ fun MiniPlayer(
                                 Text(
                                     text = (songEntity?.artistName?.connectArtists() ?: ""),
                                     style = typo().bodySmall,
-                                    color = textColor.copy(alpha = 0.7f),
+                                    color = GlassSecondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     // fill = false so the artist name gives the label room instead
@@ -877,11 +840,9 @@ fun MiniPlayer(
                                             typo().bodySmall.copy(
                                                 brush =
                                                     Brush.horizontalGradient(
-                                                        0f to textColor.copy(alpha = 0.45f),
-                                                        // The sweep head is PURE white, not the resting label colour — the label
-                                                        // colour is an adaptive grey, and a grey gleam reads as no gleam at all.
+                                                        0f to GlassSecondary,
                                                         0.5f to Color.White,
-                                                        1f to textColor.copy(alpha = 0.45f),
+                                                        1f to GlassSecondary,
                                                         startX = shimmerHead,
                                                         endX = shimmerHead + shimmerSpan,
                                                         tileMode = TileMode.Clamp,
@@ -908,7 +869,7 @@ fun MiniPlayer(
                         Text(
                             text = timelineState.elapsedLabel(sliderValue / 100f),
                             style = scrubberDigits,
-                            color = textColor.copy(alpha = 0.7f),
+                            color = GlassSecondary,
                             maxLines = 1,
                         )
                         // The Now Playing quality line, centred between the times and a step dimmer.
@@ -921,14 +882,14 @@ fun MiniPlayer(
                                 Icon(
                                     imageVector = SimpIcons.Headphones,
                                     contentDescription = null,
-                                    tint = textColor.copy(alpha = 0.45f),
+                                    tint = GlassSecondary,
                                     modifier = Modifier.size(13.dp),
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = quality,
                                     style = scrubberDigits,
-                                    color = textColor.copy(alpha = 0.45f),
+                                    color = GlassSecondary,
                                     maxLines = 1,
                                 )
                             }
@@ -946,7 +907,7 @@ fun MiniPlayer(
                                         )
                                 },
                             style = scrubberDigits,
-                            color = textColor.copy(alpha = 0.7f),
+                            color = GlassSecondary,
                             maxLines = 1,
                         )
                     }
@@ -985,7 +946,7 @@ fun MiniPlayer(
                     // glyph the neighbouring icons draw at — 26 left an 18dp heart that read
                     // as extra padding around a smaller icon.
                     Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                        HeartCheckBox(checked = controllerState.isLiked, size = 32) {
+                        HeartCheckBox(checked = controllerState.isLiked, size = 32, tint = textColor) {
                             sharedViewModel.onUIEvent(UIEvent.ToggleLike)
                         }
                     }
@@ -1090,11 +1051,7 @@ fun MiniPlayer(
                                             .hoverable(popupInteraction)
                                             .width(44.dp)
                                             .height(VOLUME_POPUP_HEIGHT)
-                                            .clip(RoundedCornerShape(14.dp))
-                                            // Theme surface, not `background` — that one animates to the
-                                            // artwork's palette colour, which turned the popup olive green
-                                            // for one cover and pink for the next.
-                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f))
+                                            .smokedGlass(RoundedCornerShape(14.dp))
                                             .padding(vertical = 10.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1102,7 +1059,7 @@ fun MiniPlayer(
                                     Text(
                                         text = (volumeValue * 100).roundToInt().toString(),
                                         style = typo().bodySmall,
-                                        color = textColor.copy(alpha = 0.7f),
+                                        color = GlassSecondary,
                                         maxLines = 1,
                                     )
                                     // Weighted box: whatever height is left after the label and the icon, the slider
@@ -1189,7 +1146,7 @@ fun MiniPlayer(
                                             } else {
                                                 SimpIcons.VolumeOff
                                             },
-                                        tint = textColor.copy(alpha = 0.7f),
+                                        tint = GlassSecondary,
                                         contentDescription = null,
                                         modifier = Modifier.size(15.dp),
                                     )
