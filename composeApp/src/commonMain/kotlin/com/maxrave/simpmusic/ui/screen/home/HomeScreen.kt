@@ -18,6 +18,12 @@ import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.ModalBottomSheet
+import com.maxrave.simpmusic.ui.navigation.destination.home.ProfileDestination
+import com.maxrave.simpmusic.ui.theme.smokedPanel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -140,7 +146,6 @@ import com.maxrave.simpmusic.ui.component.CenterLoadingBox
 import com.maxrave.simpmusic.ui.component.Chip
 import com.maxrave.simpmusic.ui.component.CreateActions
 import com.maxrave.simpmusic.ui.component.LocalPhonePlayer
-import com.maxrave.simpmusic.ui.icon.PlayArrow
 import androidx.compose.foundation.layout.statusBarsPadding
 import com.maxrave.simpmusic.ui.component.DropdownButton
 import com.maxrave.simpmusic.ui.component.EndOfPage
@@ -236,7 +241,6 @@ import simpmusic.composeapp.generated.resources.log_in_warning
 import simpmusic.composeapp.generated.resources.mood
 import simpmusic.composeapp.generated.resources.home
 import com.maxrave.simpmusic.ui.theme.glassPress
-import com.maxrave.simpmusic.ui.icon.KeyboardArrowDown
 import simpmusic.composeapp.generated.resources.notification
 import simpmusic.composeapp.generated.resources.party
 import simpmusic.composeapp.generated.resources.play_all
@@ -277,7 +281,7 @@ private val homeMoods =
         Res.string.focus to HOME_PARAMS_FOCUS,
     )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @ExperimentalFoundationApi
 @Composable
 fun HomeScreen(
@@ -1085,35 +1089,59 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Box {
-                    Row(
-                        Modifier.glassPress().clickable { moodExpanded = true }.height(48.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        AnimatedContent(targetState = atTop && params == null, label = "home title") { leading ->
-                            if (leading) {
-                                androidx.compose.foundation.Image(org.jetbrains.compose.resources.painterResource(Res.drawable.dino_mark), stringResource(Res.string.mood), Modifier.size(40.dp))
-                            } else {
-                                val title = homeMoods.find { it.second == params }?.first ?: Res.string.home
-                                Text(stringResource(title), color = Color.White, style = typo().headlineLarge, fontSize = 32.sp)
-                            }
-                        }
-                        Icon(SimpIcons.KeyboardArrowDown, stringResource(Res.string.mood), Modifier.size(20.dp), tint = Color.White)
-                    }
-                    DropdownMenu(expanded = moodExpanded, onDismissRequest = { moodExpanded = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(Res.string.all)) }, onClick = {
-                            moodExpanded = false
-                            viewModel.setParams(null)
-                        })
-                        homeMoods.forEach { (label, value) ->
-                            DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
-                                moodExpanded = false
-                                viewModel.setParams(value)
-                            })
+                Box(Modifier.weight(1f).padding(end = 12.dp), contentAlignment = Alignment.CenterStart) {
+                    AnimatedContent(targetState = atTop && params == null, label = "home title",
+                        modifier = Modifier.glassPress().clickable { moodExpanded = true },
+                    ) { leading ->
+                        if (leading) {
+                            androidx.compose.foundation.Image(
+                                org.jetbrains.compose.resources.painterResource(Res.drawable.dino_mark),
+                                stringResource(Res.string.mood), Modifier.size(44.dp),
+                            )
+                        } else {
+                            val title = homeMoods.find { it.second == params }?.first ?: Res.string.home
+                            Text(stringResource(title), color = Color.White, style = typo().headlineLarge,
+                                fontSize = 32.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
-                HomeAccountButton(accountInfo?.first, accountInfo?.second, navController)
+                AccountAvatar(
+                    signedIn = !accountInfo?.first.isNullOrBlank(),
+                    thumbnailUrl = accountInfo?.second,
+                    size = 36.dp,
+                    contentDescription = accountInfo?.first?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.guest),
+                    modifier = Modifier.glassPress().clickable { navController.navigate(ProfileDestination) },
+                )
+            }
+            if (moodExpanded) {
+                ModalBottomSheet(
+                    onDismissRequest = { moodExpanded = false },
+                    containerColor = Color.Transparent,
+                    dragHandle = null,
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(12.dp).smokedPanel(RoundedCornerShape(28.dp))
+                            .background(Color(0xBF161619)).verticalScroll(rememberScrollState()).padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Box(Modifier.align(Alignment.CenterHorizontally).width(34.dp).height(4.dp)
+                            .background(Color(0x55FFFFFF), CircleShape))
+                        Text(stringResource(Res.string.mood), style = typo().titleLarge, color = Color.White)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Chip(text = stringResource(Res.string.all), isSelected = params == null) {
+                                moodExpanded = false
+                                viewModel.setParams(null)
+                            }
+                            homeMoods.forEach { (label, value) ->
+                                Chip(text = stringResource(label), isSelected = params == value) {
+                                    moodExpanded = false
+                                    viewModel.setParams(value)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         } else AnimatedContent(
             targetState = atTop,

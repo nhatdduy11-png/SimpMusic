@@ -34,12 +34,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.graphics.graphicsLayer
 import com.maxrave.simpmusic.ui.component.LocalPhonePlayer
 import com.maxrave.domain.data.model.home.Content
-import com.maxrave.domain.repository.CommonRepository
-import com.maxrave.simpmusic.ui.icon.FavoriteBorder
+import com.maxrave.simpmusic.ui.component.AnimatedPlayGlyph
+import androidx.compose.foundation.combinedClickable
 import simpmusic.composeapp.generated.resources.phone_recent
-import simpmusic.composeapp.generated.resources.your_library
-import simpmusic.composeapp.generated.resources.liked_songs_count
-import org.jetbrains.compose.resources.pluralStringResource
 import kotlin.math.abs
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -266,13 +263,12 @@ private fun RecentlyPlayed(viewModel: HomeViewModel, phoneNav: NavController? = 
             .map { it.videoId }.distinct().take(10)
         recent = if (ids.isEmpty()) emptyList() else songs.getSongsByListVideoId(ids).first()
     }
-    if (recent.isEmpty() && phoneNav == null) return
+    if (recent.isEmpty()) return
     val edge = if (phoneNav == null) 0.dp else 36.dp
     val tileSize = if (phoneNav == null) 112.dp else 136.dp
     Text(
         stringResource(when {
             phoneNav == null -> Res.string.recently
-            recent.isEmpty() -> Res.string.your_library
             else -> Res.string.phone_recent
         }),
         modifier = Modifier.padding(horizontal = edge),
@@ -284,10 +280,6 @@ private fun RecentlyPlayed(viewModel: HomeViewModel, phoneNav: NavController? = 
         horizontalArrangement = Arrangement.spacedBy(if (phoneNav == null) 12.dp else 15.dp),
         contentPadding = PaddingValues(horizontal = edge),
     ) {
-        if (phoneNav != null && recent.isEmpty()) {
-            item(key = "liked") { FavoriteTile(phoneNav) }
-            item(key = "saved") { FavoriteTile(phoneNav, downloaded = true) }
-        }
         items(recent, key = { it.videoId }) { song ->
             Column(
                 Modifier.width(tileSize).glassPress()
@@ -441,17 +433,18 @@ private fun PhoneSpotlight(
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Row(
                         Modifier.glassPress().clip(CircleShape).background(Color.White.copy(alpha = 0.68f))
-                            .clickable { pick.playRadio(viewModel) }.height(34.dp).padding(horizontal = 18.dp),
+                            .combinedClickable(
+                                onClick = { pick.playRadio(viewModel) },
+                                onLongClickLabel = stringResource(Res.string.more),
+                                onLongClick = { more(pick) },
+                            ).height(36.dp).padding(horizontal = 18.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Icon(SimpIcons.PlayArrow, null, Modifier.size(20.dp), tint = Color.Black)
+                        AnimatedPlayGlyph(false, Color.Black, 14.dp)
                         Text(stringResource(Res.string.transport_play), style = typo().titleSmall, color = Color.Black)
                     }
                     if (pool.size >= 4 && page == pager.currentPage) {
                         RadioRoll(pool, rolling, { rolling = it }) { it.playRadio(viewModel) }
-                    }
-                    IconButton(onClick = { more(pick) }) {
-                        Icon(SimpIcons.MoreVert, stringResource(Res.string.more), tint = Color.White)
                     }
                 }
             }
@@ -487,27 +480,3 @@ internal fun Modifier.heroWipe(direction: Float, offset: () -> Float, curve: () 
             drawRect(mask, blendMode = if (d > 0f) BlendMode.DstIn else BlendMode.DstOut)
         }
     }
-
-@Composable
-private fun FavoriteTile(nav: NavController, downloaded: Boolean = false) {
-    val repo = koinInject<CommonRepository>()
-    val overview by remember(repo) { repo.getLibraryOverview() }.collectAsStateWithLifecycle(null)
-    val count = if (downloaded) overview?.downloaded?.count else overview?.favorite?.count
-    val type = if (downloaded) LibraryDynamicPlaylistType.Downloaded else LibraryDynamicPlaylistType.Favorite
-    Column(Modifier.width(112.dp).glassPress().clip(RoundedCornerShape(16.dp)).clickable {
-        nav.navigate(LibraryDynamicPlaylistDestination(type = type.toStringParams()))
-    }) {
-        Box(
-            Modifier.size(112.dp).clip(RoundedCornerShape(16.dp))
-                .background(Brush.linearGradient(if (downloaded) listOf(Color(0xFF224740), Color(0xFF627A75))
-                else listOf(Color(0xFF36394F), Color(0xFF5497C9)))),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(if (downloaded) SimpIcons.DownloadForOffline else SimpIcons.FavoriteBorder, null, Modifier.size(42.dp), tint = Color.White)
-        }
-        Text(stringResource(if (downloaded) Res.string.downloaded else Res.string.favorite), Modifier.padding(top = 6.dp),
-            color = Color.White, style = typo().labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (count != null) Text(pluralStringResource(Res.plurals.liked_songs_count, count, count),
-            style = typo().bodySmall, color = Color.LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}

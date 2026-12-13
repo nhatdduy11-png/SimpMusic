@@ -27,9 +27,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.maxrave.simpmusic.ui.icon.Lyrics
-import com.maxrave.simpmusic.ui.icon.QueueMusic
-import com.maxrave.simpmusic.ui.icon.SimpIcons
+import org.jetbrains.compose.resources.painterResource
+import simpmusic.composeapp.generated.resources.dino_flagship_lyrics
+import simpmusic.composeapp.generated.resources.dino_flagship_queue
 import com.maxrave.simpmusic.ui.theme.typo
 import org.jetbrains.compose.resources.stringResource
 import simpmusic.composeapp.generated.resources.Res
@@ -87,7 +87,7 @@ internal fun PlayerPageCards(state: NowPlayingContentState, actions: NowPlayingC
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (!front) return@Row
-                Icon(if (lyrics) SimpIcons.Lyrics else SimpIcons.QueueMusic, label, Modifier.size(20.dp), tint = Color.White)
+                Icon(painterResource(if (lyrics) Res.drawable.dino_flagship_lyrics else Res.drawable.dino_flagship_queue), label, Modifier.size(20.dp), tint = Color.White)
                 AnimatedContent(
                     targetState = preview ?: label,
                     modifier = Modifier.weight(1f),
@@ -101,9 +101,9 @@ internal fun PlayerPageCards(state: NowPlayingContentState, actions: NowPlayingC
                 }
                 PhoneAction(onClick = { queueFront = !queueFront }) {
                     Icon(
-                        if (lyrics) SimpIcons.QueueMusic else SimpIcons.Lyrics,
+                        painterResource(if (lyrics) Res.drawable.dino_flagship_queue else Res.drawable.dino_flagship_lyrics),
                         stringResource(if (lyrics) Res.string.queue else Res.string.lyrics),
-                        tint = Color.LightGray,
+                        modifier = Modifier.size(19.dp), tint = Color.LightGray,
                     )
                 }
             }

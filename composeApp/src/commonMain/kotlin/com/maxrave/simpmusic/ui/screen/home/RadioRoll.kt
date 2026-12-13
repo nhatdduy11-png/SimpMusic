@@ -20,8 +20,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import coil3.compose.AsyncImage
 import com.maxrave.domain.data.model.home.Content
-import com.maxrave.simpmusic.ui.icon.Shuffle
-import com.maxrave.simpmusic.ui.icon.SimpIcons
+import org.jetbrains.compose.resources.painterResource
+import simpmusic.composeapp.generated.resources.dino_shuffle
 import com.maxrave.simpmusic.ui.theme.glassPress
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -35,8 +35,8 @@ import simpmusic.composeapp.generated.resources.shuffle
 @Composable
 internal fun RadioRoll(pool: List<Content>, rolling: Boolean, setRolling: (Boolean) -> Unit, play: (Content) -> Unit) {
     val label = stringResource(Res.string.shuffle)
-    Box(Modifier.size(48.dp).glassPress().clip(CircleShape).clickable { setRolling(true) }, contentAlignment = Alignment.Center) {
-        Icon(SimpIcons.Shuffle, label, tint = Color.White)
+    Box(Modifier.padding(start = 8.dp).size(36.dp).glassPress().clip(CircleShape).background(Color(0x33FFFFFF)).clickable { setRolling(true) }, contentAlignment = Alignment.Center) {
+        Icon(painterResource(Res.drawable.dino_shuffle), label, Modifier.size(18.dp), tint = Color.White)
     }
     if (!rolling) return
     val candidates = remember { pool.shuffled().take(10) }
@@ -66,7 +66,7 @@ internal fun RadioRoll(pool: List<Content>, rolling: Boolean, setRolling: (Boole
         }
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Color(0xF0141418)).padding(vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(SimpIcons.Shuffle, label, Modifier.graphicsLayer { rotationZ = kick.value * 22f }, tint = Color.White)
+            Icon(painterResource(Res.drawable.dino_shuffle), label, Modifier.graphicsLayer { rotationZ = kick.value * 22f }, tint = Color.White)
             Box(Modifier.fillMaxWidth().height(210.dp), contentAlignment = Alignment.Center) {
                 for (slot in index - 1..index + 1) {
                     val item = candidates[slot.mod(candidates.size)]

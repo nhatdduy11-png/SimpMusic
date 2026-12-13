@@ -181,9 +181,6 @@ import com.maxrave.simpmusic.ui.icon.Close
 import com.maxrave.simpmusic.ui.icon.ContentCopy
 import com.maxrave.simpmusic.ui.icon.Delete
 import com.maxrave.simpmusic.ui.icon.Done
-import com.maxrave.simpmusic.ui.icon.DownloadForOffline
-import com.maxrave.simpmusic.ui.icon.DownloadForOfflineOutlined
-import com.maxrave.simpmusic.ui.icon.Downloading
 import com.maxrave.simpmusic.ui.icon.Edit
 import com.maxrave.simpmusic.ui.icon.FavoriteBorder
 import com.maxrave.simpmusic.ui.icon.KeyboardArrowDown
@@ -192,12 +189,10 @@ import com.maxrave.simpmusic.ui.icon.KeyboardDoubleArrowUp
 import com.maxrave.simpmusic.ui.icon.SkipNext
 import com.maxrave.simpmusic.ui.icon.Lyrics
 import com.maxrave.simpmusic.ui.icon.PeopleAlt
-import com.maxrave.simpmusic.ui.icon.PlayCircle
 import com.maxrave.simpmusic.ui.icon.PlaylistAdd
 import com.maxrave.simpmusic.ui.icon.QueueMusic
 import com.maxrave.simpmusic.ui.icon.Remove
 import com.maxrave.simpmusic.ui.icon.Search
-import com.maxrave.simpmusic.ui.icon.Sensors
 import com.maxrave.simpmusic.ui.icon.Share
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.icon.Speed
@@ -217,6 +212,9 @@ import com.maxrave.simpmusic.ui.theme.LocalSheetOverDarkScreen
 import com.maxrave.simpmusic.ui.theme.SheetTheme
 import com.maxrave.simpmusic.ui.theme.seed
 import com.maxrave.simpmusic.ui.theme.smokedPanel
+import com.maxrave.simpmusic.ui.theme.glassPress
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.heightIn
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.NowPlayingBottomSheetUIEvent
 import com.maxrave.simpmusic.viewModel.NowPlayingBottomSheetViewModel
@@ -232,6 +230,11 @@ import multiplatform.network.cmptoast.showToast
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.DrawableResource
+import simpmusic.composeapp.generated.resources.dino_radio
+import simpmusic.composeapp.generated.resources.dino_playlist_add
+import simpmusic.composeapp.generated.resources.dino_playlist_play
+import simpmusic.composeapp.generated.resources.dino_download
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -291,7 +294,6 @@ import simpmusic.composeapp.generated.resources.move_to_play_next
 import simpmusic.composeapp.generated.resources.delete_from_queue
 import simpmusic.composeapp.generated.resources.delete_lyrics
 import simpmusic.composeapp.generated.resources.delete_lyrics_confirm
-import simpmusic.composeapp.generated.resources.no_album
 import simpmusic.composeapp.generated.resources.no_description
 import simpmusic.composeapp.generated.resources.no_playlist_found
 import simpmusic.composeapp.generated.resources.no_results_found
@@ -1358,8 +1360,8 @@ private fun PlayerSheetSurface(
         ForceDarkContent {
             Column(
                 modifier = if (LocalPhonePlayer.current != null) {
-                    modifier.clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(Color(0xFF141416))
-                        .navigationBarsPadding()
+                    modifier.smokedPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                        .background(Color(0xC0141416)).navigationBarsPadding()
                 } else {
                     Modifier.padding(8.dp).then(modifier).smokedPanel(RoundedCornerShape(28.dp))
                 },
@@ -1637,7 +1639,12 @@ fun NowPlayingBottomSheet(
             scrimColor = Color.Black.copy(alpha = .5f),
             contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         ) {
-            PlayerSheetSurface(inPlayer = song == null || queuePosition != null) {
+            val phone = LocalPhonePlayer.current != null
+            PlayerSheetSurface(
+                modifier = if (phone) Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp)
+                    .fillMaxWidth().wrapContentHeight() else Modifier.fillMaxWidth().wrapContentHeight(),
+                inPlayer = phone || song == null || queuePosition != null,
+            ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -1722,62 +1729,62 @@ fun NowPlayingBottomSheet(
                             onYouTubeDislike(uiState.songUIState.videoId)
                         }
                     }
-                    // A live broadcast has no file to keep. The row stays visible, disabled, so the
-                    // reason can be read — the same way Add to queue says why it is blocked.
                     val downloadBlockedAsLive =
                         uiState.songUIState.isLive &&
                             uiState.songUIState.downloadState == DownloadState.STATE_NOT_DOWNLOADED
-                    ActionButton(
-                        icon =
-                            when (uiState.songUIState.downloadState) {
-                                DownloadState.STATE_NOT_DOWNLOADED -> SimpIcons.DownloadForOfflineOutlined
-                                DownloadState.STATE_DOWNLOADING -> SimpIcons.Downloading
-                                DownloadState.STATE_DOWNLOADED -> SimpIcons.DownloadForOffline
-                                DownloadState.STATE_PREPARING -> SimpIcons.Downloading
-                                else -> SimpIcons.DownloadForOfflineOutlined
-                            },
-                        // The old baseline_downloaded.xml carried #FF00A0CB baked in; the shared
-                        // symbol is neutral, so the "done" state has to say the colour out loud.
-                        iconColor =
-                            if (uiState.songUIState.downloadState == DownloadState.STATE_DOWNLOADED) {
-                                Color(0xFF00A0CB)
-                            } else {
-                                Color.Unspecified
-                            },
-                        // The row names what a tap does rather than the state: the icon already
-                        // shows the state, and a label that only repeated it hid the one place a
-                        // single download could be removed (#2176).
-                        text =
-                            if (downloadBlockedAsLive) {
-                                Res.string.download_disabled_live
-                            } else {
-                                when (uiState.songUIState.downloadState) {
-                                    DownloadState.STATE_NOT_DOWNLOADED -> Res.string.download
-                                    DownloadState.STATE_DOWNLOADING -> Res.string.cancel_download
-                                    DownloadState.STATE_DOWNLOADED -> Res.string.remove_download
-                                    DownloadState.STATE_PREPARING -> Res.string.cancel_download
-                                    else -> Res.string.download
-                                }
-                            },
-                        enable = !downloadBlockedAsLive,
-                    ) {
-                        viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.Download)
-                    }
-                    ActionButton(
-                        icon = SimpIcons.PlaylistAdd,
-                        text = Res.string.add_to_a_playlist,
-                    ) {
-                        viewModel.resetPlaylists()
-                        addToAPlaylist = true
-                    }
-                    // A queue row is already in the queue: its own rows above move it instead.
-                    if (queuePosition == null) {
-                        ActionButton(
-                            icon = SimpIcons.PlayCircle,
-                            text = Res.string.play_next,
+                    SongShortcutRow {
+                        SongShortcut(
+                            icon = Res.drawable.dino_radio,
+                            text = Res.string.start_radio,
                         ) {
-                            viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.PlayNext)
+                            viewModel.onUIEvent(
+                                NowPlayingBottomSheetUIEvent.StartRadio(
+                                    videoId = uiState.songUIState.videoId,
+                                    name = "\"${uiState.songUIState.title}\" ${runBlocking { getString(Res.string.radio) }}",
+                                ),
+                            )
+                            hideModalBottomSheet()
                         }
+                        SongShortcut(
+                            icon = Res.drawable.dino_playlist_add,
+                            text = Res.string.add_to_a_playlist,
+                        ) {
+                            viewModel.resetPlaylists()
+                            addToAPlaylist = true
+                        }
+                    }
+                    SongShortcutRow {
+                        SongShortcut(
+                            icon = Res.drawable.dino_download,
+                            // The row names what a tap does rather than the state: the icon already
+                            // shows the state, and a label that only repeated it hid the one place a
+                            // single download could be removed (#2176).
+                            text =
+                                if (downloadBlockedAsLive) {
+                                    Res.string.download_disabled_live
+                                } else {
+                                    when (uiState.songUIState.downloadState) {
+                                        DownloadState.STATE_NOT_DOWNLOADED -> Res.string.download
+                                        DownloadState.STATE_DOWNLOADING -> Res.string.cancel_download
+                                        DownloadState.STATE_DOWNLOADED -> Res.string.remove_download
+                                        DownloadState.STATE_PREPARING -> Res.string.cancel_download
+                                        else -> Res.string.download
+                                    }
+                                },
+                            enable = !downloadBlockedAsLive,
+                        ) {
+                            viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.Download)
+                        }
+                        if (queuePosition == null) {
+                            SongShortcut(
+                                icon = Res.drawable.dino_playlist_play,
+                                text = Res.string.play_next,
+                            ) {
+                                viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.PlayNext)
+                            }
+                        }
+                    }
+                    if (queuePosition == null) {
                         val addToQueueBlock = rememberAddToQueueBlock()
                         ActionButton(
                             icon = SimpIcons.QueueMusic,
@@ -1793,45 +1800,17 @@ fun NowPlayingBottomSheet(
                     ) {
                         artist = true
                     }
-                    ActionButton(
-                        icon = SimpIcons.Album,
-                        // Three states, not two. A track can carry an album ID with no title: the
-                        // row it was parsed from links an album but never spells its name out.
-                        // That case still navigates, so it must not read "No album" — but the name
-                        // is genuinely unknown, so fall back to the generic label rather than
-                        // showing a blank row. The parser deliberately leaves the name empty
-                        // instead of inventing one, because a made-up title would travel out to
-                        // MediaSession and into external scrobblers.
-                        text =
-                            when {
-                                uiState.songUIState.album == null -> Res.string.no_album
-                                uiState.songUIState.album
-                                    ?.name
-                                    .isNullOrBlank() -> Res.string.album
-                                else -> null
-                            },
-                        textString =
-                            uiState.songUIState.album
-                                ?.name
-                                ?.takeIf { it.isNotBlank() },
-                        enable = uiState.songUIState.album != null,
-                    ) {
-                        uiState.songUIState.album?.id?.let { id ->
-                            onNavigateToOtherScreen()
-                            navController.navigate(AlbumDestination(browseId = id))
+                    uiState.songUIState.album?.let { album ->
+                        ActionButton(
+                            icon = SimpIcons.Album,
+                            text = if (album.name.isNullOrBlank()) Res.string.album else null,
+                            textString = album.name,
+                        ) {
+                            album.id?.let { id ->
+                                onNavigateToOtherScreen()
+                                navController.navigate(AlbumDestination(browseId = id))
+                            }
                         }
-                    }
-                    ActionButton(
-                        icon = SimpIcons.Sensors,
-                        text = Res.string.start_radio,
-                    ) {
-                        viewModel.onUIEvent(
-                            NowPlayingBottomSheetUIEvent.StartRadio(
-                                videoId = uiState.songUIState.videoId,
-                                name = "\"${uiState.songUIState.title}\" ${runBlocking { getString(Res.string.radio) }}",
-                            ),
-                        )
-                        hideModalBottomSheet()
                     }
                     Crossfade(targetState = changeLyricsSourcesEnable) {
                         if (it) {
@@ -2159,10 +2138,8 @@ fun SheetItemHeader(
             modifier =
                 Modifier
                     .align(Alignment.CenterVertically)
-                    // 40dp from a 24dp edge centres the artwork on the rows' icon column (20 + 12 + 12),
-                    // and the 14dp gap starts the text at 78dp, where every ActionButton label starts.
-                    .size(40.dp)
-                    .clip(ArtworkShape),
+                    .size(if (LocalPhonePlayer.current != null) 52.dp else 40.dp)
+                    .clip(if (LocalPhonePlayer.current != null) RoundedCornerShape(12.dp) else ArtworkShape),
         )
         Spacer(modifier = Modifier.width(14.dp))
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -2200,6 +2177,57 @@ fun SheetItemHeader(
 }
 
 @Composable
+private fun SongShortcutRow(content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun RowScope.SongShortcut(
+    icon: DrawableResource,
+    text: StringResource,
+    enable: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val ink = Color.White.copy(alpha = if (enable) 1f else 0.45f)
+    Column(
+        Modifier.weight(1f).fillMaxHeight().heightIn(min = 96.dp).glassPress()
+            .clip(RoundedCornerShape(18.dp)).background(Color(0x12FFFFFF))
+            .clickable(enabled = enable, onClick = onClick).padding(16.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Icon(painterResource(icon), null, Modifier.size(23.dp), tint = ink)
+        Spacer(Modifier.height(16.dp))
+        Text(stringResource(text), color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = if (enable) 2 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun PhoneMenuRow(
+    label: String,
+    enabled: Boolean,
+    color: Color,
+    onClick: () -> Unit,
+    glyph: @Composable () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+            .glassPress().clip(RoundedCornerShape(16.dp)).background(Color(0x10FFFFFF))
+            .clickable(enabled = enabled, onClick = onClick).heightIn(min = 50.dp).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { glyph() }
+        Text(label, color = color, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
 fun ActionButton(
     icon: ImageVector,
     text: StringResource?,
@@ -2211,6 +2239,15 @@ fun ActionButton(
 ) {
     val c = rememberSurfaceDarkColors()
     val resolvedIconColor = if (iconColor == Color.Unspecified) c.content else iconColor
+    if (LocalPhonePlayer.current != null) {
+        PhoneMenuRow(
+            if (text != null) stringResource(text) else textString.orEmpty(),
+            enable, if (enable) textColor ?: c.content else c.disabled, onClick,
+        ) {
+            Icon(icon, null, tint = if (enable) resolvedIconColor else c.disabled)
+        }
+        return
+    }
     Box(
         modifier =
             Modifier
@@ -2257,7 +2294,17 @@ fun CheckBoxActionButton(
     isHeartIcon: Boolean,
     onChangeListener: (checked: Boolean) -> Unit,
 ) {
-    var stateChecked by remember { mutableStateOf(defaultChecked) }
+    var stateChecked by remember(defaultChecked) { mutableStateOf(defaultChecked) }
+    if (LocalPhonePlayer.current != null && isHeartIcon) {
+        PhoneMenuRow(
+            stringResource(if (stateChecked) Res.string.liked else Res.string.like), true, Color.White,
+            onClick = {
+                stateChecked = !stateChecked
+                onChangeListener(stateChecked)
+            },
+        ) { HeartCheckBox(checked = stateChecked, size = 22) }
+        return
+    }
     Box(
         modifier =
             Modifier

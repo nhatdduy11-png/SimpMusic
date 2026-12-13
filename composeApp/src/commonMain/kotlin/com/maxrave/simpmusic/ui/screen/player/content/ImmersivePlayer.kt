@@ -19,25 +19,26 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,8 +54,14 @@ import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.UIEvent
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.painterResource
 import simpmusic.composeapp.generated.resources.*
 import kotlin.math.abs
+
+private class CoverFrame(val frame: RoundRect) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density) =
+        Outline.Rounded(frame)
+}
 
 @Composable
 internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingContentActions, motion: PhoneMotion) {
@@ -79,6 +86,7 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
         val short = room < 550.dp
         val roomForQuality = !short && maxWidth >= 345.dp
         val style = if (short || (video && motion.style != "video")) IMMERSIVE_STYLE else motion.style
+        val flagship = style == IMMERSIVE_STYLE && !short
         val disc = style == "turntable"
         val floating = style == FLOAT_STYLE || disc
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -99,18 +107,29 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
         Box(
             Modifier.padding(start = inset, end = inset, top = top).fillMaxWidth().height(playerHeight).graphicsLayer {
                 val start = motion.cover
-                val remaining = 1f - motion.fraction
-                transformOrigin = TransformOrigin(0f, 0f)
-                if (start != Rect.Zero && size.width > 0f && size.height > 0f) {
-                    translationX = (start.left - inset.toPx()) * remaining
-                    translationY = (start.top - top.toPx()) * remaining
-                    scaleX = 1f + (start.width / size.width - 1f) * remaining
-                    scaleY = 1f + (start.height / size.height - 1f) * remaining
-                    shape = if (disc) CircleShape else RoundedCornerShape(((if (floating) 26f else 0f) * motion.fraction + 9f * remaining).dp)
+                val progress = motion.fraction
+                val remaining = 1f - progress
+                // Keep one decoded image and one scale. Crop the excess around the centre
+                // as the frame changes from a portrait cover to the dock thumbnail.
+                if (start.width > 0f && start.height > 0f && size.width > 0f && size.height > 0f) {
+                    val w = size.width * progress + start.width * remaining
+                    val h = size.height * progress + start.height * remaining
+                    val zoom = maxOf(w / size.width, h / size.height)
+                    scaleX = zoom
+                    scaleY = zoom
+                    translationX = (start.center.x - inset.toPx() - size.width / 2f) * remaining
+                    translationY = (start.center.y - top.toPx() - size.height / 2f) * remaining
+                    val dx = (size.width - w / zoom) / 2f
+                    val dy = (size.height - h / zoom) / 2f
+                    val frame = Rect(dx, dy, size.width - dx, size.height - dy)
+                    val endRadius = if (disc) size.minDimension / 2f else if (floating) 26.dp.toPx() else 0f
+                    val radius = (endRadius * progress + 9.dp.toPx() * remaining) / zoom
+                    shape = CoverFrame(RoundRect(frame, CornerRadius(radius)))
                     clip = true
                 } else {
                     translationY = motion.height * remaining
                 }
+                alpha = (progress / 0.14f).coerceIn(0f, 1f)
             },
         ) {
             val pager = state.artworkPagerState
@@ -172,29 +191,32 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
             }
         }
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 18.dp)) {
-            Row(Modifier.fillMaxWidth().then(reveal), horizontalArrangement = Arrangement.SpaceBetween) {
-                PhoneAction(onClick = actions.onDismiss) {
-                    Icon(SimpIcons.KeyboardArrowDown, stringResource(Res.string.phone_collapse), tint = Color.White)
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp).then(reveal), horizontalArrangement = Arrangement.SpaceBetween) {
+                HeaderAction(onClick = actions.onDismiss) {
+                    Icon(painterResource(Res.drawable.dino_expand_more), stringResource(Res.string.phone_collapse), tint = Color.White)
                 }
                 Spacer(Modifier.weight(1f))
                 if (video) {
-                    PhoneAction(onClick = { subtitles = !subtitles }) {
+                    HeaderAction(onClick = { subtitles = !subtitles }) {
                         Icon(if (subtitles) SimpIcons.Subtitles else SimpIcons.SubtitlesOff,
                             stringResource(Res.string.phone_subtitles), tint = Color.White)
                     }
-                    PhoneAction(onClick = actions.onEnterFullscreenVideo) {
+                    HeaderAction(onClick = actions.onEnterFullscreenVideo) {
                         Icon(SimpIcons.Fullscreen, stringResource(Res.string.phone_fullscreen), tint = Color.White)
                     }
                 } else {
-                    PhoneAction(onClick = actions.onShowComments) {
-                        Icon(SimpIcons.CommentOutline, stringResource(Res.string.comments), tint = Color.White)
+                    HeaderAction(onClick = actions.onShowComments) {
+                        Icon(painterResource(Res.drawable.dino_chat_msg), stringResource(Res.string.comments), tint = Color.White)
                     }
                 }
-                PhoneAction(onClick = { output = true }) {
-                    Icon(SimpIcons.MusicCast, stringResource(Res.string.audio_output), tint = Color.White)
+                if (!flagship) {
+                    HeaderAction(onClick = { output = true }) {
+                        Icon(painterResource(Res.drawable.dino_flagship_output_phone),
+                            stringResource(Res.string.audio_output), Modifier.size(20.dp), tint = Color.White)
+                    }
                 }
-                PhoneAction(onClick = actions.onShowMoreSheet) {
-                    Icon(SimpIcons.MoreVert, stringResource(Res.string.more), tint = Color.White)
+                HeaderAction(onClick = actions.onShowMoreSheet) {
+                    Icon(painterResource(Res.drawable.dino_more_horiz), stringResource(Res.string.more), tint = Color.White)
                 }
             }
             if (floating) {
@@ -203,26 +225,15 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
                 StyleFace(style, state, actions, Modifier.weight(if (short) 1f else 5f).fillMaxWidth().then(reveal))
             }
             Row(
-                Modifier.fillMaxWidth().background(
-                    Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f * motion.fraction), Color.Transparent)),
-                ),
+                Modifier.fillMaxWidth().graphicsLayer {
+                    alpha = ((motion.fraction - 0.24f) / 0.52f).coerceIn(0f, 1f)
+                    translationY = (1f - motion.fraction) * size.height
+                },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                var anchor by remember { mutableStateOf(Offset.Zero) }
-                Box(Modifier.weight(1f).onGloballyPositioned { anchor = it.positionInRoot() }) {
+                Box(Modifier.weight(1f)) {
                     AnimatedContent(
                         targetState = state.screenData.nowPlayingTitle to state.screenData.artistName,
-                        modifier = Modifier.graphicsLayer {
-                            val from = motion.info
-                            val t = 1f - motion.fraction
-                            if (from != Rect.Zero && anchor != Offset.Zero) {
-                                transformOrigin = TransformOrigin(0f, 0f)
-                                translationX = (from.left - anchor.x) * t
-                                translationY = (from.top - anchor.y) * t
-                                scaleX = 1f - 0.28f * t
-                                scaleY = scaleX
-                            } else alpha = motion.fraction
-                        },
                         transitionSpec = {
                             (fadeIn(tween(320)) + slideInVertically(tween(350)) { it / 2 }) togetherWith
                                 (fadeOut(tween(160)) + slideOutVertically(tween(220)) { -it / 2 })
@@ -232,34 +243,32 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
                         Column(Modifier.fillMaxWidth()) {
                             Text(title, color = Color.White, style = typo().titleLarge, fontWeight = FontWeight.Bold,
                                 maxLines = if (short) 1 else 2, overflow = TextOverflow.Ellipsis)
-                            Text(artist, modifier = Modifier.clickable(onClick = actions.onNavigateToArtist).padding(vertical = 3.dp),
-                                color = Color(0xFFDFDFE3), style = typo().bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(artist, modifier = Modifier.weight(1f, fill = false)
+                                    .clickable(onClick = actions.onNavigateToArtist).padding(vertical = 5.dp),
+                                    color = Color(0xFFDFDFE3), style = typo().bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (roomForQuality) state.audioQualityLabel?.let { label ->
+                                    Text("  ·  " + label.substringBefore(" · "), color = Color.LightGray,
+                                        fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.clickable(onClick = actions.onShowInfo).padding(vertical = 6.dp))
+                                }
+                            }
                         }
                     }
                 }
-                Row(reveal, verticalAlignment = Alignment.CenterVertically) {
-                    if (roomForQuality) state.audioQualityLabel?.let { label ->
-                        Text(
-                            label.substringBefore(" · "), color = Color.White, fontSize = 11.sp,
-                            modifier = Modifier.clip(CircleShape).background(Color(0x99000000))
-                                .border(1.dp, Color(0x66FFFFFF), CircleShape).clickable(onClick = actions.onShowInfo)
-                                .padding(horizontal = 8.dp, vertical = 5.dp),
-                        )
-                    }
-                    LikeButton(state, actions, heart)
-                }
+                LikeButton(state, actions, heart)
             }
             Box(Modifier.fillMaxWidth().then(reveal)) { SeekLine(state, actions) }
             Spacer(Modifier.weight(1f))
             if (style == "ipod") {
                 Box(Modifier.align(Alignment.CenterHorizontally).size(190.dp).background(Color(0xFF252529), CircleShape).then(reveal)) {
                     PhoneAction(actions.onShowQueue, Modifier.align(Alignment.TopCenter)) {
-                        Icon(SimpIcons.QueueMusic, stringResource(Res.string.queue), tint = Color.White)
+                        Icon(painterResource(Res.drawable.dino_flagship_queue), stringResource(Res.string.queue), Modifier.size(21.dp), tint = Color.White)
                     }
                     Box(Modifier.align(Alignment.Center).size(72.dp).background(Color.Black, CircleShape))
                     Box(Modifier.align(Alignment.Center)) { PhoneTransportRow(state, actions) }
                     PhoneAction(actions.onShowFullscreenLyrics, Modifier.align(Alignment.BottomCenter)) {
-                        Icon(SimpIcons.Lyrics, stringResource(Res.string.lyrics), tint = Color.White)
+                        Icon(painterResource(Res.drawable.dino_flagship_lyrics), stringResource(Res.string.lyrics), Modifier.size(21.dp), tint = Color.White)
                     }
                 }
             } else PhoneTransportRow(state, actions, motion)
@@ -271,21 +280,21 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
                 val control = state.controllerState
                 PhoneAction(onClick = { actions.onUIEvent(UIEvent.Shuffle) }) {
                     val turn by animateFloatAsState(if (control.isShuffle) 180f else 0f, spring(0.65f, 380f))
-                    Icon(SimpIcons.Shuffle, stringResource(Res.string.shuffle),
+                    Icon(painterResource(Res.drawable.dino_shuffle), stringResource(Res.string.shuffle),
                         Modifier.graphicsLayer { rotationX = turn },
                         tint = if (control.isShuffle) Color.White else Color.Gray)
                 }
                 if (short) {
                     PhoneAction(onClick = actions.onShowFullscreenLyrics) {
-                        Icon(SimpIcons.Lyrics, stringResource(Res.string.lyrics), tint = Color.White)
+                        Icon(painterResource(Res.drawable.dino_flagship_lyrics), stringResource(Res.string.lyrics), Modifier.size(21.dp), tint = Color.White)
                     }
                 }
                 PhoneAction(onClick = { audio = true }) {
-                    Icon(SimpIcons.GraphicEq, stringResource(Res.string.phone_audio_lab), tint = Color.White)
+                    Icon(painterResource(Res.drawable.dino_mochy_equalizer), stringResource(Res.string.phone_audio_lab), tint = Color.White)
                 }
                 if (short) {
                     PhoneAction(onClick = actions.onShowQueue) {
-                        Icon(SimpIcons.QueueMusic, stringResource(Res.string.queue), tint = Color.White)
+                        Icon(painterResource(Res.drawable.dino_flagship_queue), stringResource(Res.string.queue), Modifier.size(21.dp), tint = Color.White)
                     }
                 }
                 val spinRepeat = remember { Animatable(0f) }
@@ -300,13 +309,17 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
                     val one = control.repeatState is RepeatState.One
                     val off = control.repeatState is RepeatState.None
                     AnimatedContent(targetState = one to off, label = "repeat mode") { (single, disabled) ->
-                        Icon(if (single) SimpIcons.RepeatOne else SimpIcons.Repeat,
+                        Icon(painterResource(if (single) Res.drawable.dino_repeat_one else Res.drawable.dino_repeat),
                             stringResource(if (single) Res.string.repeat_one else if (disabled) Res.string.repeat_off else Res.string.repeat_all),
-                            tint = if (disabled) Color.Gray else Color.White)
+                            modifier = Modifier.size(22.dp), tint = if (disabled) Color.Gray else Color.White)
                     }
                 }
             }
-            if (!short) PlayerPageCards(state, actions, reveal)
+            if (flagship) {
+                FlagshipBar(actions, reveal) { output = true }
+            } else if (!short) {
+                PlayerPageCards(state, actions, reveal)
+            }
         }
         if (heart.active) key(heart) { FlyingHeart(heart) }
     }
@@ -331,17 +344,17 @@ internal fun SeekLine(state: NowPlayingContentState, actions: NowPlayingContentA
                 onValueChange = { if (timeline.total > 0) actions.onSliderChange(it * 100f) },
                 onValueChangeFinished = { if (timeline.total > 0) actions.onSliderChangeFinished() },
                 modifier = Modifier.fillMaxWidth().height(40.dp),
-                thumb = { Box(Modifier.size((5f + 9f * lift).dp).background(Color.White, CircleShape)) },
+                thumb = { Spacer(Modifier.size(0.dp)) },
                 track = {
-                    Box(Modifier.fillMaxWidth().height((4f + 5f * lift).dp).clip(CircleShape).background(Color(0xFF414144))) {
+                    Box(Modifier.fillMaxWidth().height((4f + 5f * lift).dp).clip(CircleShape).background(Color(0x42FFFFFF))) {
                         Box(Modifier.fillMaxWidth((timeline.bufferedPercent / 100f).coerceIn(0f, 1f)).fillMaxHeight().background(Color.Gray))
                         Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Color.White))
                     }
                 },
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(timeline.elapsedLabel(fraction), style = typo().labelMedium, color = Color.LightGray)
-                Text(timeline.lengthLabel(), style = typo().labelMedium, color = Color.LightGray)
+                Text(timeline.elapsedLabel(fraction), fontSize = 12.sp, style = typo().bodySmall, color = Color.LightGray)
+                Text(timeline.lengthLabel(), fontSize = 12.sp, style = typo().bodySmall, color = Color.LightGray)
             }
         }
     }
@@ -386,6 +399,7 @@ internal fun PhoneTransportRow(
                 val from = motion.playButton
                 val remaining = 1f - motion.fraction
                 if (target != Rect.Zero && from != Rect.Zero) {
+                    alpha = (motion.fraction / 0.22f).coerceIn(0f, 1f)
                     translationX = (from.center.x - target.center.x) * remaining
                     translationY = (from.center.y - target.center.y) * remaining
                     scaleX = 1f - 0.395f * remaining
@@ -421,6 +435,14 @@ private fun JumpTen(state: NowPlayingContentState, actions: NowPlayingContentAct
         Text(if (forward) "+10 s" else "−10 s",
             Modifier.graphicsLayer { rotationZ = direction * 32f * rotation.value },
             color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun HeaderAction(onClick: () -> Unit, content: @Composable () -> Unit) {
+    PhoneAction(onClick) {
+        Box(Modifier.size(36.dp).background(Color(0x45000000), CircleShape),
+            contentAlignment = Alignment.Center) { content() }
     }
 }
 

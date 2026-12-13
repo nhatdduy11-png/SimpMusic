@@ -86,6 +86,7 @@ internal fun PhoneProfile(nav: NavController) {
         ProfileRow(SimpIcons.AutoGraph, stringResource(Res.string.analytics), if (analytics) null else stringResource(Res.string.local_tracking_title)) {
             if (analytics) nav.navigate(AnalyticsDestination) else nav.navigate(SettingsDestination)
         }
+        ProfileRow(SimpIcons.Notifications, stringResource(Res.string.notification)) { nav.navigate(NotificationDestination) }
         ProfileRow(SimpIcons.Settings, stringResource(Res.string.settings)) { nav.navigate(SettingsDestination) }
     }
 }

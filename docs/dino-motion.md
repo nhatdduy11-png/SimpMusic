@@ -13,6 +13,9 @@ Thông số spring được ghi theo thứ tự dampingRatio và stiffness. Các
 | Màn hình | Nguồn Mochy | Tệp Dino | Phần đã áp dụng |
 |---|---|---|---|
 | Thanh điều hướng | NavPill.kt | LiquidGlassAppBottomNavigationBar.android.kt | Hai mép 0.82/700 và 0.82/320, nâng 0.55/420, hạ 0.7/300, nghỉ 450. Kính dùng Kyant sẵn có. |
+| Kéo MiniPlayer | BottomSheet.kt, MochyMotion.kt | PhonePlayerHost.kt, ImmersivePlayer.kt | Chạm 0.94/240. Kéo 36 dp hoặc 300 dp/s, thả 1.0 với tần số góc 15.5–42. Cắt ảnh theo khung, giữ tỷ lệ. |
+| Thanh dưới Flagship | FlagshipBottomBar.kt, PagesPill.kt | FlagshipBar.kt | Nút 0.5/700, âm lượng 0.7/500 và 0.8/380. Dùng bộ điều khiển âm lượng thiết bị của Dino. |
+| Menu bài hát | PlayerActionMenu.kt, PlaylistSheetKit.kt | ModalBottomSheet.kt | Lưới thẻ hai cột, góc 18 dp, khoảng cách 10 dp. |
 | MiniPlayer | MorphingCover.kt | LiquidGlassAppBottomNavigationBar.android.kt | Bìa cao 48 dp, video rộng 85 dp, chuyển bìa 350, nút 19 dp. |
 | Trang chủ | HeroCarousel.kt, PageWipe.kt | HomeSpotlight.kt | Đổi ảnh sau 5500, trượt 1150 với đường cong (0.32, 0, 0.15, 1), chuyển độ cong 260. Mép mềm 0.55, độ trễ 0.25. Dùng mặt nạ Compose. |
 | Thẻ và chip | Press3D.kt | Press3D.kt, SmokedGlass.kt | Độ nghiêng tối đa 7°, co còn 97%, spring không nảy với độ cứng 420. |
@@ -37,3 +40,5 @@ Thông số spring được ghi theo thứ tự dampingRatio và stiffness. Các
 ## Giới hạn
 
 Các bố cục dùng trình phát và nguồn dữ liệu của Dino Music. Chưa chuyển toàn bộ dịch vụ phát, menu thư viện iPod, màn hình khóa, widget, âm thanh vòng quay, mọi hoạt ảnh karaoke hay toàn bộ màn hình cài đặt. CSV là danh mục tham khảo. Chưa xác nhận tương đương trên thiết bị.
+
+Các biểu tượng dino_flagship_*.png và vector dino_*.xml của thanh phát và menu bài hát (trừ dino_mark) được chuyển từ app/src/main/res/drawable-nodpi và drawable của Mochy Music tại commit ghi ở đầu tài liệu, theo GPL-3.0.

@@ -61,6 +61,7 @@ import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDestinatio
 import com.maxrave.simpmusic.ui.navigation.destination.library.MixForYouDestination
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.ui.theme.typo
+import com.maxrave.simpmusic.ui.theme.press3D
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import com.maxrave.simpmusic.viewModel.UIEvent
 import org.jetbrains.compose.resources.stringResource
@@ -189,8 +190,8 @@ private fun Modifier.dockGlass(backdrop: PlatformBackdrop, shape: Shape, liquid:
         effects = { blur(24.dp.toPx()) },
         onDrawSurface = {
             drawRect(Brush.verticalGradient(
-                if (liquid) listOf(Color(0xA61C1C20), Color(0xB8121215))
-                else listOf(Color(0xBD1C1C20), Color(0xCC121215)),
+                if (liquid) listOf(Color(0x861C1C20), Color(0xA6121215))
+                else listOf(Color(0x991C1C20), Color(0xAD121215)),
             ))
         },
     )
@@ -261,6 +262,12 @@ private fun DockIcon(index: Int, active: Boolean, label: String) {
 @Composable
 private fun DockPlayer(viewModel: SharedViewModel, open: () -> Unit, backdrop: PlatformBackdrop, liquid: Boolean) {
     val motion = LocalPhonePlayer.current ?: return
+    androidx.compose.runtime.DisposableEffect(motion) {
+        onDispose {
+            motion.cover = androidx.compose.ui.geometry.Rect.Zero
+            motion.playButton = androidx.compose.ui.geometry.Rect.Zero
+        }
+    }
     val data by viewModel.nowPlayingScreenData.collectAsStateWithLifecycle()
     val state by viewModel.controllerState.collectAsStateWithLifecycle()
     val latest by rememberUpdatedState(state)
@@ -268,7 +275,8 @@ private fun DockPlayer(viewModel: SharedViewModel, open: () -> Unit, backdrop: P
     val translation by animateFloatAsState(swipe.floatValue, spring(0.8f, 720f))
     Box(
         Modifier.fillMaxWidth().height(64.dp)
-            .graphicsLayer { alpha = (1f - motion.fraction * 5f).coerceIn(0f, 1f) }
+            .graphicsLayer { alpha = (1f - motion.fraction / 0.24f).coerceIn(0f, 1f) }
+            .press3D(maxTilt = 6f, pressedScale = 0.97f)
             .dockGlass(backdrop, RoundedCornerShape(20.dp), liquid)
             .playerDrag(motion, fromMini = true) {
                 viewModel.stopPlayer()
@@ -310,7 +318,7 @@ private fun DockPlayer(viewModel: SharedViewModel, open: () -> Unit, backdrop: P
                 Spacer(Modifier.width(12.dp))
                 AnimatedContent(
                     targetState = data.nowPlayingTitle to data.artistName,
-                    modifier = Modifier.weight(1f).onGloballyPositioned { motion.info = it.boundsInRoot() },
+                    modifier = Modifier.weight(1f),
                     label = "dock metadata",
                 ) { (title, artist) ->
                     Column {

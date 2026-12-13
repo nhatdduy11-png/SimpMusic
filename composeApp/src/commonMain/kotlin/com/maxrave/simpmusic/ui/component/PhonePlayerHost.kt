@@ -40,13 +40,12 @@ internal class PhoneMotion(val setOpen: (Boolean) -> Unit) {
     var height by mutableIntStateOf(1)
     var pendingCover: Pair<String, Rect>? = null
     var cover by mutableStateOf(Rect.Zero)
-    var info by mutableStateOf(Rect.Zero)
     var fraction by mutableFloatStateOf(0f)
     var dragging by mutableStateOf(false)
     var release by mutableIntStateOf(0)
     var style by mutableStateOf(IMMERSIVE_STYLE)
     var playButton by mutableStateOf(Rect.Zero)
-    var velocity by mutableFloatStateOf(0f)
+    var releaseVelocity: Float? = null
 }
 
 @Composable
@@ -61,7 +60,10 @@ internal fun currentPlayerStyle(shared: SharedViewModel): String {
 // window or independent artwork animation to catch up when a drag reverses direction.
 @Composable
 internal fun Modifier.playerDrag(motion: PhoneMotion, fromMini: Boolean, onStop: () -> Unit = {}): Modifier {
-    val dismissDistance = with(LocalDensity.current) { 72.dp.toPx() }
+    val density = LocalDensity.current
+    val dismissDistance = with(density) { 48.dp.toPx() }
+    val travel = with(density) { 36.dp.toPx() }
+    val releaseSpeed = with(density) { 300.dp.toPx() }
     var drag by remember { mutableFloatStateOf(0f) }
     var origin by remember { mutableFloatStateOf(0f) }
     return draggable(
@@ -76,14 +78,14 @@ internal fun Modifier.playerDrag(motion: PhoneMotion, fromMini: Boolean, onStop:
             motion.dragging = true
         },
         onDragStopped = { velocity ->
-            val speed = (-velocity / motion.height).coerceIn(-4.5f, 4.5f)
-            motion.velocity = speed
-            val projected = motion.fraction + speed * 0.14f
+            motion.releaseVelocity = -velocity / motion.height
             when {
-                fromMini && drag > dismissDistance -> onStop()
-                speed > 1.4f -> motion.setOpen(true)
-                speed < -1.4f -> motion.setOpen(false)
-                else -> motion.setOpen(projected >= (if (fromMini) 0.38f else 0.62f))
+                fromMini && origin == 0f && drag > dismissDistance -> onStop()
+                velocity < -releaseSpeed -> motion.setOpen(true)
+                velocity > releaseSpeed -> motion.setOpen(false)
+                drag < -travel -> motion.setOpen(true)
+                drag > travel -> motion.setOpen(false)
+                else -> motion.setOpen(origin >= 0.5f)
             }
             motion.dragging = false
             motion.release++
@@ -112,12 +114,23 @@ internal fun PhonePlayerHost(
     SideEffect {
         motion.style = phoneStyles.firstOrNull { it.first == saved }?.first ?: IMMERSIVE_STYLE
     }
+    val halfDp = with(LocalDensity.current) { 0.5.dp.toPx() }
     LaunchedEffect(expanded, motion.dragging, motion.release) {
         if (!motion.dragging) {
-            val velocity = motion.velocity
-            motion.velocity = 0f
+            val velocity = motion.releaseVelocity
+            motion.releaseVelocity = null
             val target = if (expanded) 1f else 0f
-            animate(motion.fraction, target, initialVelocity = velocity, animationSpec = spring(dampingRatio = 0.92f, stiffness = 360f)) { frame, _ ->
+            val distance = target - motion.fraction
+            if (distance == 0f) return@LaunchedEffect
+            // Mochy BottomSheet.release, in fractions of the host height instead of dp.
+            val spec = if (velocity == null) {
+                spring<Float>(dampingRatio = 0.94f, stiffness = 240f, visibilityThreshold = 0.0005f)
+            } else {
+                val rate = if (kotlin.math.abs(distance) * motion.height > halfDp) velocity / distance else 0f
+                val omega = rate.coerceIn(15.5f, 42f)
+                spring<Float>(dampingRatio = 1f, stiffness = omega * omega, visibilityThreshold = 0.0005f)
+            }
+            animate(motion.fraction, target, initialVelocity = velocity ?: 0f, animationSpec = spec) { frame, _ ->
                 motion.fraction = frame.coerceIn(0f, 1f)
             }
         }

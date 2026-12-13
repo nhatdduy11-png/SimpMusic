@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
-import simpmusic.composeapp.generated.resources.phone_floating
-import simpmusic.composeapp.generated.resources.phone_poster
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -73,7 +71,7 @@ import com.maxrave.simpmusic.ui.theme.ForceDarkContent
 import com.maxrave.simpmusic.ui.theme.GlassAccent
 import com.maxrave.simpmusic.ui.theme.GlassSelection
 import com.maxrave.simpmusic.ui.theme.glassPress
-import com.maxrave.simpmusic.ui.theme.smokedGlass
+import androidx.compose.ui.unit.sp
 import com.maxrave.simpmusic.ui.theme.smokedPanel
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.SettingsViewModel
@@ -99,7 +97,6 @@ import simpmusic.composeapp.generated.resources.now_playing_style_spotify
 import simpmusic.composeapp.generated.resources.player_art_radius
 import simpmusic.composeapp.generated.resources.player_backdrop_blur
 import simpmusic.composeapp.generated.resources.player_plain_controls
-import simpmusic.composeapp.generated.resources.phone_immersive
 import simpmusic.composeapp.generated.resources.player_reset_appearance
 import simpmusic.composeapp.generated.resources.requires_android_12
 import kotlin.math.roundToInt
@@ -135,13 +132,13 @@ internal fun PlayerToolsRow(onOpen: (PlayerTools) -> Unit) {
             if (tool == PlayerTools.Audio && getPlatform() == Platform.iOS) return@forEach
             val style = tool == PlayerTools.Style
             Row(
-                Modifier.weight(1f).glassPress().smokedGlass().clickable { onOpen(tool) }
+                Modifier.weight(1f).glassPress().clip(RoundedCornerShape(16.dp)).background(Color(0x18FFFFFF)).clickable { onOpen(tool) }
                     .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(if (style) SimpIcons.Tune else SimpIcons.GraphicEq, null, Modifier.size(20.dp), tint = GlassAccent)
-                Text(stringResource(if (style) Res.string.now_playing_style else Res.string.audio), style = typo().labelLarge, color = Color.White)
+                Icon(if (style) SimpIcons.Tune else SimpIcons.GraphicEq, null, Modifier.size(20.dp), tint = Color.White)
+                Text(stringResource(if (style) Res.string.now_playing_style else Res.string.audio), fontSize = 14.sp, style = typo().labelLarge, color = Color.White)
             }
         }
     }
