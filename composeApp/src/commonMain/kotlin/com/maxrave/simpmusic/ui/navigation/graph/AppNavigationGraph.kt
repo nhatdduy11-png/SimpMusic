@@ -1,5 +1,7 @@
 package com.maxrave.simpmusic.ui.navigation.graph
 
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -50,9 +52,7 @@ internal inline fun <reified T : Any> NavGraphBuilder.screen(
     composable<T> { entry ->
         if (getPlatform() == Platform.Android) {
             // Predictive back scales the destination. Its background must move with it.
-            val darkPage = LocalPhonePlayer.current != null &&
-                (T::class == HomeDestination::class || T::class == SearchDestination::class || T::class == LibraryDestination::class)
-            if (darkPage) {
+            if (LocalPhonePlayer.current != null) {
                 ForceDarkContent { Box(Modifier.fillMaxSize().background(Color.Black)) { content(entry) } }
             } else {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content(entry) }
@@ -82,16 +82,16 @@ fun AppNavigationGraph(
         startDestination = startDestination,
         modifier = if (phone) Modifier.padding(bottom = innerPadding.calculateBottomPadding()) else Modifier,
         enterTransition = {
-            if (phone) fadeIn(tween(210)) + slideInHorizontally { it / 12 } else fadeIn() + slideInHorizontally { -it }
+            if (phone) fadeIn(tween(230)) + scaleIn(tween(320), initialScale = 0.965f) else fadeIn() + slideInHorizontally { -it }
         },
         exitTransition = {
-            if (phone) fadeOut(tween(170)) else fadeOut() + slideOutHorizontally { it }
+            if (phone) fadeOut(tween(170)) + scaleOut(tween(260), targetScale = 0.96f) else fadeOut() + slideOutHorizontally { it }
         },
         popEnterTransition = {
-            if (phone) fadeIn(tween(210)) + slideInHorizontally { -it / 12 } else fadeIn() + slideInHorizontally { -it }
+            if (phone) fadeIn(tween(210)) + scaleIn(tween(280), initialScale = 0.96f) else fadeIn() + slideInHorizontally { -it }
         },
         popExitTransition = {
-            if (phone) fadeOut(tween(170)) else fadeOut() + slideOutHorizontally { it }
+            if (phone) fadeOut(tween(190)) + slideOutHorizontally(tween(250)) { it / 6 } else fadeOut() + slideOutHorizontally { it }
         },
     ) {
         // Bottom bar destinations

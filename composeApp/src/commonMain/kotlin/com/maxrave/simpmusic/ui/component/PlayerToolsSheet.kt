@@ -1,5 +1,15 @@
 package com.maxrave.simpmusic.ui.component
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import simpmusic.composeapp.generated.resources.phone_floating
+import simpmusic.composeapp.generated.resources.phone_poster
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -168,8 +178,54 @@ private fun PlayerStyleEditor(artwork: String?) {
     val store = koinInject<DataStoreManager>()
     val scope = rememberCoroutineScope()
     val style = currentPlayerStyle(shared)
-    val choices = listOfNotNull(
-        (IMMERSIVE_STYLE to Res.string.phone_immersive).takeIf { LocalPhonePlayer.current != null },
+    if (LocalPhonePlayer.current != null) {
+        val options = listOf(
+            IMMERSIVE_STYLE to Res.string.phone_immersive,
+            POSTER_STYLE to Res.string.phone_poster,
+            FLOAT_STYLE to Res.string.phone_floating,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { (id, label) ->
+                val selected = style == id
+                val zoom by animateFloatAsState(if (selected) 1f else 0.91f, spring(0.65f, 450f))
+                val shape = RoundedCornerShape(16.dp)
+                Column(
+                    Modifier.weight(1f).graphicsLayer { scaleX = zoom; scaleY = zoom }
+                        .clip(shape).background(Color(0xFF242427))
+                        .border(1.dp, if (selected) Color.White else Color.Transparent, shape)
+                        .selectable(selected, role = Role.RadioButton) { shared.setNowPlayingStyle(id) }
+                        .padding(bottom = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.fillMaxWidth().height(142.dp)) {
+                        val inset = if (id == FLOAT_STYLE) 10.dp else 0.dp
+                        AsyncImage(
+                            artwork, null, contentScale = ContentScale.Crop,
+                            fallback = rememberHolderPainter(), error = rememberHolderPainter(),
+                            modifier = Modifier.fillMaxWidth().height(if (id == POSTER_STYLE) 142.dp else 94.dp)
+                                .padding(inset).clip(RoundedCornerShape(inset)),
+                        )
+                        Column(
+                            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF242427))))
+                                .padding(horizontal = 10.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Box(Modifier.fillMaxWidth().height(2.dp).background(Color.White))
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                listOf(SimpIcons.SkipPrevious, SimpIcons.Pause, SimpIcons.SkipNext).forEach {
+                                    Icon(it, null, Modifier.size(15.dp), tint = Color.White)
+                                }
+                            }
+                        }
+                    }
+                    Text(stringResource(label), color = Color.White, style = typo().labelMedium)
+                }
+            }
+        }
+        return
+    }
+    val choices = listOf(
         DataStoreManager.NOW_PLAYING_STYLE_SPOTIFY to Res.string.now_playing_style_spotify,
         DataStoreManager.NOW_PLAYING_STYLE_M3_EXPRESSIVE to Res.string.now_playing_style_m3_expressive,
         DataStoreManager.NOW_PLAYING_STYLE_APPLE_MUSIC to Res.string.now_playing_style_apple_music,
@@ -266,12 +322,29 @@ private fun EditorSlider(label: String, value: Int, range: IntRange, onChange: (
 
 @Composable
 private fun ToolSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val phone = LocalPhonePlayer.current != null
+    val tint by animateColorAsState(if (checked) Color(0xFF31353A) else Color(0xFF18181B))
+    val shape = RoundedCornerShape(18.dp)
     Row(
-        Modifier.fillMaxWidth().smokedPanel(RoundedCornerShape(18.dp))
+        Modifier.fillMaxWidth()
+            .then(if (phone) Modifier.glassPress().clip(shape).background(tint) else Modifier.smokedPanel(shape))
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (phone) {
+            val amplitude by animateFloatAsState(if (checked) 1f else 0.18f, spring(0.5f, 380f))
+            Row(
+                Modifier.padding(end = 14.dp).height(44.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                listOf(12, 24, 34, 18, 27).forEach { bar ->
+                    Box(Modifier.size(3.dp, bar.dp).graphicsLayer { scaleY = amplitude }
+                        .background(if (checked) Color.White else Color.Gray, RoundedCornerShape(2.dp)))
+                }
+            }
+        }
         Text(label, Modifier.weight(1f), style = typo().titleMedium, color = Color.White)
         Switch(checked = checked, onCheckedChange = null)
     }
@@ -304,15 +377,15 @@ internal fun AudioControls(viewModel: SettingsViewModel = koinViewModel()) {
         )
     } else {
         ToolSwitch(stringResource(Res.string.equalizer), eq, viewModel::setEqualizerEnabled)
-        if (eq) EqualizerSection(viewModel)
+        AnimatedVisibility(eq) { EqualizerSection(viewModel) }
     }
     ToolSwitch(stringResource(Res.string.audio_reverb), reverb, viewModel::setReverbEnabled)
-    if (reverb) ReverbSection(viewModel)
+    AnimatedVisibility(reverb) { ReverbSection(viewModel) }
     ToolSwitch(stringResource(Res.string.audio_delay), delay, viewModel::setDelayEnabled)
-    if (delay) DelaySection(viewModel)
+    AnimatedVisibility(delay) { DelaySection(viewModel) }
     if (available || spatial) {
         ToolSwitch(stringResource(Res.string.audio_eight_d), spatial, viewModel::setEightDEnabled)
     }
     if (!available) Text(stringResource(Res.string.eight_d_unavailable), color = GlassAccent)
-    if (available && spatial) EightDSection(viewModel)
+    AnimatedVisibility(available && spatial) { EightDSection(viewModel) }
 }

@@ -129,7 +129,14 @@ import com.maxrave.simpmusic.expect.ui.isWallpaperDynamicColorSupported
 import com.maxrave.simpmusic.expect.ui.openEqResult
 import com.maxrave.simpmusic.ui.component.LocalPhonePlayer
 import com.maxrave.simpmusic.ui.component.IMMERSIVE_STYLE
+import com.maxrave.simpmusic.ui.component.POSTER_STYLE
+import com.maxrave.simpmusic.ui.component.FLOAT_STYLE
+import simpmusic.composeapp.generated.resources.phone_floating
+import simpmusic.composeapp.generated.resources.phone_poster
+import simpmusic.composeapp.generated.resources.phone_motion
+import simpmusic.composeapp.generated.resources.phone_depth
 import com.maxrave.simpmusic.ui.component.currentPlayerStyle
+import com.maxrave.simpmusic.ui.component.currentLyricStyle
 import simpmusic.composeapp.generated.resources.phone_immersive
 import com.maxrave.simpmusic.expect.ui.rememberLocalNetworkPermission
 import com.maxrave.simpmusic.extension.formatLocalTimestamp
@@ -720,7 +727,7 @@ fun SettingScreen(
     val themeColorSource by sharedViewModel.getThemeColorSource().collectAsStateWithLifecycle(DataStoreManager.THEME_COLOR_DEFAULT)
     val customThemeColorHex by sharedViewModel.getCustomThemeColor().collectAsStateWithLifecycle(DataStoreManager.DEFAULT_THEME_COLOR_HEX)
     val nowPlayingStyle = currentPlayerStyle(sharedViewModel)
-    val lyricsStyle by sharedViewModel.getLyricsStyle().collectAsStateWithLifecycle(DataStoreManager.LYRICS_STYLE_CLASSIC)
+    val lyricsStyle = currentLyricStyle()
     val romanizationStored by sharedViewModel.getRomanizationLanguages().collectAsStateWithLifecycle("")
     val japaneseDictionaryState by viewModel.japaneseDictionaryState.collectAsStateWithLifecycle()
     var showColorPickerDialog by rememberSaveable { mutableStateOf(false) }
@@ -946,8 +953,13 @@ fun SettingScreen(
                         // for the user to discover after switching.
                         val requiresAndroid12 = " (" + stringResource(Res.string.requires_android_12) + ")"
                         val nowPlayingStyleLabels =
-                            listOfNotNull(
-                                (IMMERSIVE_STYLE to stringResource(Res.string.phone_immersive)).takeIf { LocalPhonePlayer.current != null },
+                            if (LocalPhonePlayer.current != null) {
+                                listOf(
+                                    IMMERSIVE_STYLE to stringResource(Res.string.phone_immersive),
+                                    POSTER_STYLE to stringResource(Res.string.phone_poster),
+                                    FLOAT_STYLE to stringResource(Res.string.phone_floating),
+                                )
+                            } else listOf(
                                 DataStoreManager.NOW_PLAYING_STYLE_SPOTIFY to stringResource(Res.string.now_playing_style_spotify),
                                 DataStoreManager.NOW_PLAYING_STYLE_M3_EXPRESSIVE to stringResource(Res.string.now_playing_style_m3_expressive),
                                 DataStoreManager.NOW_PLAYING_STYLE_APPLE_MUSIC to
@@ -1035,7 +1047,12 @@ fun SettingScreen(
                         // the choice would be between Classic and a broken-looking Classic.
                         if (isLyricsBlurSupported()) {
                             val lyricsStyleLabels =
-                                listOf(
+                                if (LocalPhonePlayer.current != null) {
+                                    listOf(
+                                        DataStoreManager.LYRICS_STYLE_CLASSIC to stringResource(Res.string.phone_motion),
+                                        DataStoreManager.LYRICS_STYLE_APPLE_MUSIC to stringResource(Res.string.phone_depth),
+                                    )
+                                } else listOf(
                                     DataStoreManager.LYRICS_STYLE_CLASSIC to stringResource(Res.string.lyrics_style_classic),
                                     DataStoreManager.LYRICS_STYLE_APPLE_MUSIC to
                                         stringResource(Res.string.lyrics_style_apple_music) + requiresAndroid12,

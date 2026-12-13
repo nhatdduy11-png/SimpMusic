@@ -1201,6 +1201,11 @@
     <string name="player_plain_controls">Nút phát tối giản</string>
     <string name="player_reset_appearance">Đặt lại giao diện</string>
     <string name="phone_profile">Hồ sơ</string>
+    <string name="phone_track_info">Thông tin bài hát</string>
+    <string name="phone_poster">Áp phích</string>
+    <string name="phone_floating">Bìa nổi</string>
+    <string name="phone_motion">Chuyển động</string>
+    <string name="phone_depth">Chiều sâu</string>
     <string name="phone_immersive">Tràn viền</string>
     <string name="phone_audio_lab">Audio Lab</string>
     <string name="transport_pause">Tạm dừng</string>

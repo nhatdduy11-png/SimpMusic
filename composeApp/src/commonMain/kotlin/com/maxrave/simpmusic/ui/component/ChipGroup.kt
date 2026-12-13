@@ -2,6 +2,9 @@ package com.maxrave.simpmusic.ui.component
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.graphicsLayer
+import com.maxrave.simpmusic.ui.theme.glassPress
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -54,7 +57,9 @@ fun Chip(
     onClick: () -> Unit,
 ) {
     if (LocalPhonePlayer.current != null && (backdrop != null || compact)) {
+        val scale by animateFloatAsState(if (isSelected) 1f else 0.95f, spring(0.58f, 460f))
         ChipBody(
+            modifier = Modifier.glassPress().graphicsLayer { scaleX = scale; scaleY = scale },
             text = text, selected = isSelected, containerColor = Color(0xFF19191C),
             labelColor = Color.LightGray, borderColor = Color.Transparent,
             compact = true, onClick = onClick,

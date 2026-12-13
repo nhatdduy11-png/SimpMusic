@@ -3,6 +3,7 @@ package com.maxrave.simpmusic.ui.component
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Column
@@ -64,30 +65,38 @@ fun LazyItemScope.DraggableItem(
     dragDropState: DragDropState,
     index: Int,
     modifier: Modifier,
+    previewMove: Boolean = false,
     content: @Composable ColumnScope.(isDragging: Boolean) -> Unit,
 ) {
-    val current: Float by animateFloatAsState(dragDropState.draggingItemOffset)
-    val previous: Float by animateFloatAsState(dragDropState.previousItemOffset.value)
     val dragging = index == dragDropState.currentIndexOfDraggedItem
+    val lift by animateFloatAsState(if (dragging) 1.025f else 1f, spring(0.7f, 550f))
+    val shift by animateFloatAsState(
+        if (previewMove) dragDropState.rowShift(index) else 0f,
+        spring(0.86f, 520f),
+    )
     val draggingModifier =
         if (dragging) {
             Modifier
                 .zIndex(1f)
                 .graphicsLayer {
-                    translationY = current
+                    translationY = dragDropState.draggingItemOffset
+                    scaleX = lift
+                    scaleY = lift
                 }
         } else if (index == dragDropState.previousIndexOfDraggedItem) {
             Modifier
                 .zIndex(1f)
                 .graphicsLayer {
-                    translationY = previous
+                    translationY = dragDropState.previousItemOffset.value
+                    scaleX = lift
+                    scaleY = lift
                 }
         } else {
             Modifier.animateItem(
                 fadeInSpec = null,
                 fadeOutSpec = null,
-                placementSpec = tween(easing = FastOutLinearInEasing),
-            )
+                placementSpec = spring(dampingRatio = 0.84f, stiffness = 480f),
+            ).graphicsLayer { translationY = shift }
         }
     Column(modifier = modifier.then(draggingModifier)) {
         content(dragging)
@@ -132,6 +141,16 @@ class DragDropState internal constructor(
 
     private var currentSwapFromTo by mutableStateOf<Pair<Int, Int>?>(null)
 
+    internal fun rowShift(index: Int): Float {
+        val (from, to) = currentSwapFromTo ?: return 0f
+        val height = initiallyDraggedElement?.size?.toFloat() ?: return 0f
+        return when {
+            index > from && index <= to -> -height
+            index < from && index >= to -> height
+            else -> 0f
+        }
+    }
+
     fun onDragStart(offset: Offset) {
         state.layoutInfo.visibleItemsInfo
             .firstOrNull { item -> offset.y.toInt() in item.offset..(item.offset + item.size) }
@@ -148,7 +167,7 @@ class DragDropState internal constructor(
                 Logger.w("QueueBottomSheet", "onDragInterrupted: $from, $to")
                 onSwap(from, to)
             }
-            currentIndexOfDraggedItem = to
+            if (end) currentIndexOfDraggedItem = to
         }
         currentSwapFromTo = null
         if (currentIndexOfDraggedItem != null) {
@@ -177,6 +196,11 @@ class DragDropState internal constructor(
             val endOffset = bottomOffset + draggedDistance
 
             currentElement?.let { hovered ->
+                val center = (startOffset + endOffset) / 2
+                if (center in hovered.offset.toFloat()..hovered.offsetEnd.toFloat()) {
+                    currentSwapFromTo = null
+                    return
+                }
                 state.layoutInfo.visibleItemsInfo
                     .filterNot { item -> item.offsetEnd < startOffset || item.offset > endOffset || hovered.index == item.index }
                     .apply {

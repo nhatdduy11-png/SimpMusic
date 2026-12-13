@@ -1,5 +1,8 @@
 package com.maxrave.simpmusic.ui.screen.home
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import com.maxrave.simpmusic.ui.component.rememberCoverOrigin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -110,6 +113,7 @@ internal fun HomeSpotlight(
     shelves: List<HomeItem>,
     navController: NavController,
     viewModel: HomeViewModel,
+    scrollOffset: () -> Int = { 0 },
 ) {
     // One pick per shelf first. Paging in more shelves must not reshuffle the current picks.
     val picks = remember(shelves) {
@@ -130,7 +134,7 @@ internal fun HomeSpotlight(
     tools?.let { PlayerToolsSheet(it, picks.getOrNull(pager.currentPage)?.thumbnails?.lastOrNull()?.url) { tools = null } }
 
     if (LocalPhonePlayer.current != null) {
-        PhoneSpotlight(picks, viewModel, navController) { menu = it.toTrack().toSongEntity() }
+        PhoneSpotlight(picks, viewModel, navController, scrollOffset) { menu = it.toTrack().toSongEntity() }
         RecentlyPlayed(viewModel, navController)
         return
     }
@@ -325,6 +329,7 @@ private fun PhoneSpotlight(
     picks: List<Content>,
     viewModel: HomeViewModel,
     nav: NavController,
+    scrollOffset: () -> Int,
     more: (Content) -> Unit,
 ) {
     if (picks.isEmpty()) {
@@ -338,6 +343,7 @@ private fun PhoneSpotlight(
             val pick = picks[page]
             val artist = pick.artists?.firstOrNull { !it.id.isNullOrBlank() && it.name.isNotBlank() }
             val artistId = artist?.id
+            val origin = rememberCoverOrigin(artistId)
             val repository = koinInject<ArtistRepository>()
             val portrait = if (artistId != null) {
                 val entry by remember(repository, artistId) { repository.getArtistById(artistId) }.collectAsStateWithLifecycle(null)
@@ -351,11 +357,14 @@ private fun PhoneSpotlight(
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     error = rememberHolderPainter(),
-                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                    modifier = origin.modifier.fillMaxSize().graphicsLayer {
                         val distance = abs(pager.currentPage - page + pager.currentPageOffsetFraction).coerceAtMost(1f)
-                        scaleX = 1f + distance * 0.12f
+                        val collapse = (scrollOffset() / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                        translationY = size.height * collapse * 0.32f
+                        translationX = (pager.currentPage - page + pager.currentPageOffsetFraction) * size.width * 0.2f
+                        scaleX = 1f + distance * 0.12f + collapse * 0.08f
                         scaleY = scaleX
-                        alpha = 1f - 0.55f * distance
+                        alpha = (1f - 0.55f * distance) * (1f - collapse * 0.8f)
                     },
                 )
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
@@ -371,7 +380,10 @@ private fun PhoneSpotlight(
                         Row(
                             Modifier.glassPress().clip(CircleShape).background(Color.White)
                                 .clickable {
-                                    if (artistId != null) nav.navigate(ArtistDestination(artistId)) else pick.playRadio(viewModel)
+                                    if (artistId != null) {
+                                        origin.capture()
+                                        nav.navigate(ArtistDestination(artistId))
+                                    } else pick.playRadio(viewModel)
                                 }.padding(horizontal = 18.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
@@ -386,6 +398,18 @@ private fun PhoneSpotlight(
                             Icon(SimpIcons.MoreVert, stringResource(Res.string.more), tint = Color.White)
                         }
                     }
+                }
+            }
+        }
+        if (picks.size > 1) {
+            Row(
+                Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                repeat(picks.size) { index ->
+                    val selected = pager.currentPage == index
+                    val width by animateDpAsState(if (selected) 16.dp else 4.dp, spring(0.75f, 500f))
+                    Box(Modifier.width(width).height(4.dp).background(if (selected) Color.White else Color.Gray, CircleShape))
                 }
             }
         }

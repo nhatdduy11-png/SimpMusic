@@ -1,6 +1,8 @@
 package com.maxrave.simpmusic.ui.component
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -169,12 +171,17 @@ private fun DockPlayer(viewModel: SharedViewModel, open: () -> Unit) {
                     }.graphicsLayer { translationX = translation },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AsyncImage(
-                    model = data.thumbnailURL, contentDescription = null,
-                    contentScale = ContentScale.Crop, fallback = rememberHolderPainter(),
+                Crossfade(
+                    targetState = data.thumbnailURL,
                     modifier = Modifier.size(48.dp).onGloballyPositioned { motion.cover = it.boundsInRoot() }
                         .clip(RoundedCornerShape(9.dp)),
-                )
+                    animationSpec = tween(350),
+                ) { cover ->
+                    AsyncImage(
+                        model = cover, contentDescription = null, modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop, fallback = rememberHolderPainter(),
+                    )
+                }
                 Spacer(Modifier.width(10.dp))
                 AnimatedContent(
                     targetState = data.nowPlayingTitle to data.artistName,
@@ -187,9 +194,9 @@ private fun DockPlayer(viewModel: SharedViewModel, open: () -> Unit) {
                     }
                 }
             }
-            PhonePlayButton(state.isPlaying, true) { viewModel.onUIEvent(UIEvent.PlayPause) }
-            IconButton(onClick = { viewModel.onUIEvent(UIEvent.Next) }, enabled = state.isNextAvailable) {
-                Icon(SimpIcons.FastForward, stringResource(Res.string.transport_next), tint = if (state.isNextAvailable) Color.White else Color.Gray)
+            PhonePlayButton(state.isPlaying, true, Modifier.onGloballyPositioned { motion.playButton = it.boundsInRoot() }) { viewModel.onUIEvent(UIEvent.PlayPause) }
+            PhoneSkipButton(next = true, enabled = state.isNextAvailable, mini = true) {
+                viewModel.onUIEvent(UIEvent.Next)
             }
         }
         if (timeline.total > 0 && !timeline.isLive) {

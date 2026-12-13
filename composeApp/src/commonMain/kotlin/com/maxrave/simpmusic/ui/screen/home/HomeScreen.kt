@@ -232,6 +232,9 @@ import simpmusic.composeapp.generated.resources.let_s_start_with_a_radio
 import simpmusic.composeapp.generated.resources.log_in_to_YouTube
 import simpmusic.composeapp.generated.resources.log_in_warning
 import simpmusic.composeapp.generated.resources.mood
+import simpmusic.composeapp.generated.resources.home
+import com.maxrave.simpmusic.ui.theme.glassPress
+import com.maxrave.simpmusic.ui.icon.KeyboardArrowDown
 import simpmusic.composeapp.generated.resources.notification
 import simpmusic.composeapp.generated.resources.party
 import simpmusic.composeapp.generated.resources.play_all
@@ -797,7 +800,9 @@ fun HomeScreen(
                     ) {
                         if (phone) {
                             item(key = "featured-artists") {
-                                HomeSpotlight(homeShelves, navController, viewModel)
+                                HomeSpotlight(homeShelves, navController, viewModel) {
+                                    scrollState.firstVisibleItemScrollOffset
+                                }
                             }
                         }
                         itemsIndexed(homeShelves, key = { _, item ->
@@ -1069,19 +1074,30 @@ fun HomeScreen(
         // top of the page it sits straight on the artwork glow; once the page scrolls under it, the blurred
         // bar fades in behind it.
         if (phone) {
+            val headerColor by animateColorAsState(if (atTop) Color.Transparent else Color.Black.copy(alpha = 0.94f), tween(260))
             Row(
                 Modifier.fillMaxWidth()
-                    .background(if (atTop) Color.Transparent else Color.Black.copy(alpha = 0.94f))
+                    .background(headerColor)
                     .statusBarsPadding().height(60.dp).padding(horizontal = 18.dp)
                     .onGloballyPositioned { topAppBarHeightPx = it.size.height },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Box {
-                    Icon(
-                        SimpIcons.PlayArrow, stringResource(Res.string.mood),
-                        Modifier.size(44.dp).clickable { moodExpanded = true }.padding(4.dp), tint = Color.White,
-                    )
+                    Row(
+                        Modifier.glassPress().clickable { moodExpanded = true }.height(48.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AnimatedContent(targetState = atTop && params == null, label = "home title") { leading ->
+                            if (leading) {
+                                Icon(SimpIcons.PlayArrow, stringResource(Res.string.mood), Modifier.size(36.dp), tint = Color.White)
+                            } else {
+                                val title = homeMoods.find { it.second == params }?.first ?: Res.string.home
+                                Text(stringResource(title), color = Color.White, style = typo().headlineMedium)
+                            }
+                        }
+                        Icon(SimpIcons.KeyboardArrowDown, stringResource(Res.string.mood), Modifier.size(20.dp), tint = Color.White)
+                    }
                     DropdownMenu(expanded = moodExpanded, onDismissRequest = { moodExpanded = false }) {
                         DropdownMenuItem(text = { Text(stringResource(Res.string.all)) }, onClick = {
                             moodExpanded = false
@@ -1093,11 +1109,6 @@ fun HomeScreen(
                                 viewModel.setParams(value)
                             })
                         }
-                    }
-                }
-                params?.let { selected ->
-                    homeMoods.find { it.second == selected }?.let {
-                        Text(stringResource(it.first), color = Color.White, style = typo().titleMedium)
                     }
                 }
                 HomeAccountButton(accountInfo?.first, accountInfo?.second, navController)

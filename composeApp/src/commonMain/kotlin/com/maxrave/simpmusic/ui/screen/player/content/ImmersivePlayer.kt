@@ -1,6 +1,16 @@
 package com.maxrave.simpmusic.ui.screen.player.content
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.spring
@@ -63,24 +73,34 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
     BoxWithConstraints(
         Modifier.fillMaxSize().playerDrag(motion, fromMini = false),
     ) {
-        val short = maxHeight < 600.dp
+        val bars = WindowInsets.systemBars.asPaddingValues()
+        val room = maxHeight - bars.calculateTopPadding() - bars.calculateBottomPadding()
+        val short = room < 550.dp
         val roomForQuality = !short && maxWidth >= 345.dp
-        val playerHeight = if (short) maxHeight else maxHeight * 0.59f
-        val shade = androidx.compose.ui.graphics.lerp(Color.Black, state.startColor.value, 0.12f)
+        val floating = motion.style == FLOAT_STYLE && !short && !video
+        val poster = motion.style == POSTER_STYLE || short
+        val playerHeight = when {
+            floating -> minOf((room - 370.dp) * 0.85f, maxWidth - 36.dp).coerceAtLeast(1.dp)
+            poster -> maxHeight
+            else -> maxHeight * 0.59f
+        }
+        val shade = androidx.compose.ui.graphics.lerp(Color.Black, state.startColor.value, if (floating) 0.42f else 0.22f)
+        val inset = if (floating) (maxWidth - playerHeight) / 2 else 0.dp
+        val top = if (floating) WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 54.dp else 0.dp
         val reveal = Modifier.graphicsLayer { alpha = ((motion.fraction - 0.25f) / 0.75f).coerceIn(0f, 1f) }
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = motion.fraction }
             .background(Brush.verticalGradient(0f to Color.Black, 0.59f to shade, 1f to Color.Black)))
         Box(
-            Modifier.fillMaxWidth().height(playerHeight).graphicsLayer {
+            Modifier.padding(start = inset, end = inset, top = top).fillMaxWidth().height(playerHeight).graphicsLayer {
                 val start = motion.cover
                 val remaining = 1f - motion.fraction
                 transformOrigin = TransformOrigin(0f, 0f)
                 if (start != Rect.Zero && size.width > 0f && size.height > 0f) {
-                    translationX = start.left * remaining
-                    translationY = start.top * remaining
+                    translationX = (start.left - inset.toPx()) * remaining
+                    translationY = (start.top - top.toPx()) * remaining
                     scaleX = 1f + (start.width / size.width - 1f) * remaining
                     scaleY = 1f + (start.height / size.height - 1f) * remaining
-                    shape = RoundedCornerShape((remaining * 18).toInt())
+                    shape = RoundedCornerShape(((if (floating) 26f else 0f) * motion.fraction + 9f * remaining).dp)
                     clip = true
                 } else {
                     translationY = motion.height * remaining
@@ -108,10 +128,14 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
                     },
                 )
             }
-            Box(Modifier.fillMaxSize().then(reveal).background(Brush.verticalGradient(
-                0f to Color(0x88000000), 0.24f to Color.Transparent,
-                0.54f to Color(0x30000000), 0.75f to Color(0xCD000000), 1f to shade,
-            )))
+            if (!floating) {
+                Box(Modifier.fillMaxSize().then(reveal).background(Brush.verticalGradient(
+                    0f to Color(0x99000000), 0.24f to Color.Transparent,
+                    (if (poster) 0.39f else 0.54f) to Color(0x30000000),
+                    (if (poster) 0.58f else 0.79f) to Color(0xD9000000),
+                    1f to if (poster) Color(0xEC000000) else shade,
+                )))
+            }
         }
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 18.dp)) {
             Row(Modifier.fillMaxWidth().then(reveal), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -139,7 +163,11 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
                     Icon(SimpIcons.MoreVert, stringResource(Res.string.more), tint = Color.White)
                 }
             }
-            Spacer(Modifier.weight(if (short) 0.5f else 3.2f))
+            if (floating) {
+                Spacer(Modifier.height(playerHeight + 22.dp))
+            } else {
+                Spacer(Modifier.weight(if (short) 1f else 5f))
+            }
             Row(
                 Modifier.fillMaxWidth().background(
                     Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f * motion.fraction), Color.Transparent)),
@@ -160,6 +188,10 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
                                 scaleX = 1f - 0.28f * t
                                 scaleY = scaleX
                             } else alpha = motion.fraction
+                        },
+                        transitionSpec = {
+                            (fadeIn(tween(320)) + slideInVertically(tween(350)) { it / 2 }) togetherWith
+                                (fadeOut(tween(160)) + slideOutVertically(tween(220)) { -it / 2 })
                         },
                         label = "track change",
                     ) { (title, artist) ->
@@ -185,73 +217,69 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
             }
             Box(Modifier.fillMaxWidth().then(reveal)) { SeekLine(state, actions) }
             Spacer(Modifier.weight(1f))
-            Row(Modifier.fillMaxWidth().then(reveal), horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically) {
-                val control = state.controllerState
-                IconButton(
-                    onClick = { actions.onUIEvent(UIEvent.Previous) },
-                    enabled = control.isPreviousAvailable, modifier = Modifier.size(64.dp).glassPress(),
-                ) {
-                    Icon(SimpIcons.FastRewind, stringResource(Res.string.transport_previous), Modifier.size(42.dp),
-                        tint = if (control.isPreviousAvailable) Color.White else Color.Gray)
-                }
-                PhonePlayButton(control.isPlaying, false) { actions.onUIEvent(UIEvent.PlayPause) }
-                IconButton(
-                    onClick = { actions.onUIEvent(UIEvent.Next) },
-                    enabled = control.isNextAvailable, modifier = Modifier.size(64.dp).glassPress(),
-                ) {
-                    Icon(SimpIcons.FastForward, stringResource(Res.string.transport_next), Modifier.size(42.dp),
-                        tint = if (control.isNextAvailable) Color.White else Color.Gray)
-                }
-            }
+            PhoneTransportRow(state, actions, motion)
             Spacer(Modifier.weight(1f))
             Row(
-                Modifier.fillMaxWidth().then(reveal).padding(bottom = 8.dp)
-                    .clip(RoundedCornerShape(22.dp)).background(Color(0xFF18181B)).padding(vertical = 4.dp),
+                Modifier.fillMaxWidth().then(reveal).padding(bottom = if (short) 8.dp else 0.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 val control = state.controllerState
-                IconButton(onClick = { actions.onUIEvent(UIEvent.Shuffle) }) {
-                    Icon(SimpIcons.Shuffle, stringResource(Res.string.shuffle), tint = if (control.isShuffle) Color.White else Color.Gray)
+                IconButton(modifier = Modifier.glassPress(), onClick = { actions.onUIEvent(UIEvent.Shuffle) }) {
+                    val turn by animateFloatAsState(if (control.isShuffle) 180f else 0f, spring(0.65f, 380f))
+                    Icon(SimpIcons.Shuffle, stringResource(Res.string.shuffle),
+                        Modifier.graphicsLayer { rotationX = turn },
+                        tint = if (control.isShuffle) Color.White else Color.Gray)
                 }
-                IconButton(onClick = actions.onShowFullscreenLyrics) {
-                    Icon(SimpIcons.Lyrics, stringResource(Res.string.lyrics), tint = Color.White)
+                if (short) {
+                    IconButton(onClick = actions.onShowFullscreenLyrics) {
+                        Icon(SimpIcons.Lyrics, stringResource(Res.string.lyrics), tint = Color.White)
+                    }
                 }
                 IconButton(onClick = { audio = true }) {
                     Icon(SimpIcons.GraphicEq, stringResource(Res.string.phone_audio_lab), tint = Color.White)
                 }
-                IconButton(onClick = actions.onShowQueue) {
-                    Icon(SimpIcons.QueueMusic, stringResource(Res.string.queue), tint = Color.White)
+                if (short) {
+                    IconButton(onClick = actions.onShowQueue) {
+                        Icon(SimpIcons.QueueMusic, stringResource(Res.string.queue), tint = Color.White)
+                    }
                 }
-                IconButton(onClick = { actions.onUIEvent(UIEvent.Repeat) }) {
+                IconButton(modifier = Modifier.glassPress(), onClick = { actions.onUIEvent(UIEvent.Repeat) }) {
                     val one = control.repeatState is RepeatState.One
                     val off = control.repeatState is RepeatState.None
-                    Icon(if (one) SimpIcons.RepeatOne else SimpIcons.Repeat,
-                        stringResource(if (one) Res.string.repeat_one else if (off) Res.string.repeat_off else Res.string.repeat_all),
-                        tint = if (off) Color.Gray else Color.White)
+                    AnimatedContent(targetState = one to off, label = "repeat mode") { (single, disabled) ->
+                        Icon(if (single) SimpIcons.RepeatOne else SimpIcons.Repeat,
+                            stringResource(if (single) Res.string.repeat_one else if (disabled) Res.string.repeat_off else Res.string.repeat_all),
+                            tint = if (disabled) Color.Gray else Color.White)
+                    }
                 }
             }
+            if (!short) PlayerPageCards(state, actions, reveal)
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SeekLine(state: NowPlayingContentState, actions: NowPlayingContentActions) {
+internal fun SeekLine(state: NowPlayingContentState, actions: NowPlayingContentActions) {
     val timeline = state.timelineState
     val fraction = (state.sliderValue / 100f).coerceIn(0f, 1f)
     Column {
         if (timeline.isLive) {
             Text(stringResource(Res.string.phone_live), color = Color.White, style = typo().labelMedium)
         } else {
+            val touch = remember { MutableInteractionSource() }
+            val dragging by touch.collectIsDraggedAsState()
+            val pressed by touch.collectIsPressedAsState()
+            val lift by animateFloatAsState(if (dragging || pressed) 1f else 0f, spring(0.7f, 600f))
             ValueSlider(
                 value = fraction,
+                interactionSource = touch,
                 onValueChange = { if (timeline.total > 0) actions.onSliderChange(it * 100f) },
                 onValueChangeFinished = { if (timeline.total > 0) actions.onSliderChangeFinished() },
                 modifier = Modifier.fillMaxWidth().height(40.dp),
-                thumb = { Box(Modifier.size(10.dp).background(Color.White, CircleShape)) },
+                thumb = { Box(Modifier.size((5f + 9f * lift).dp).background(Color.White, CircleShape)) },
                 track = {
-                    Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Color(0xFF414144))) {
+                    Box(Modifier.fillMaxWidth().height((4f + 5f * lift).dp).clip(CircleShape).background(Color(0xFF414144))) {
                         Box(Modifier.fillMaxWidth((timeline.bufferedPercent / 100f).coerceIn(0f, 1f)).fillMaxHeight().background(Color.Gray))
                         Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Color.White))
                     }
@@ -297,6 +325,43 @@ private fun LikeButton(state: NowPlayingContentState, actions: NowPlayingContent
             Icon(if (liked) SimpIcons.Favorite else SimpIcons.FavoriteBorder, stringResource(Res.string.like),
                 Modifier.graphicsLayer { scaleX = pulse.value; scaleY = scaleX },
                 tint = if (liked) Color(0xFFFF7094) else Color.White)
+        }
+    }
+}
+
+@Composable
+internal fun PhoneTransportRow(
+    state: NowPlayingContentState,
+    actions: NowPlayingContentActions,
+    motion: PhoneMotion? = null,
+) {
+    val reveal = if (motion == null) Modifier else Modifier.graphicsLayer {
+        alpha = ((motion.fraction - 0.25f) / 0.75f).coerceIn(0f, 1f)
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically) {
+        val control = state.controllerState
+        PhoneSkipButton(next = false, enabled = control.isPreviousAvailable, modifier = reveal) {
+            actions.onUIEvent(UIEvent.Previous)
+        }
+        var target by remember { mutableStateOf(Rect.Zero) }
+        val play = if (motion == null) Modifier else Modifier
+            .onGloballyPositioned { target = it.boundsInRoot() }
+            .graphicsLayer {
+                val from = motion.playButton
+                val remaining = 1f - motion.fraction
+                if (target != Rect.Zero && from != Rect.Zero) {
+                    translationX = (from.center.x - target.center.x) * remaining
+                    translationY = (from.center.y - target.center.y) * remaining
+                    scaleX = 1f - 0.395f * remaining
+                    scaleY = scaleX
+                } else {
+                    alpha = motion.fraction
+                }
+            }
+        PhonePlayButton(control.isPlaying, false, play) { actions.onUIEvent(UIEvent.PlayPause) }
+        PhoneSkipButton(next = true, enabled = control.isNextAvailable, modifier = reveal) {
+            actions.onUIEvent(UIEvent.Next)
         }
     }
 }

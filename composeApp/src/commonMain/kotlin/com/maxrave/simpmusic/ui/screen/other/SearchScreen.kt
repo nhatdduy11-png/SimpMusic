@@ -3,6 +3,8 @@ package com.maxrave.simpmusic.ui.screen.other
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import com.maxrave.simpmusic.ui.component.BrowseSwitch
+import com.maxrave.simpmusic.ui.component.rememberCoverOrigin
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -430,7 +432,7 @@ fun SearchScreen(
     ) {
         // Content scrolls under the bar (it is the haze source), so it needs top padding
         // equal to the bar's measured height to keep its first item clear of it.
-        Crossfade(
+        BrowseSwitch(
             targetState = searchUIType,
             modifier = Modifier.fillMaxSize().then(if (LocalLiquidGlassEnabled.current) Modifier.layerBackdrop(chipBackdrop) else Modifier).hazeSource(hazeState),
         ) {
@@ -823,7 +825,7 @@ fun SearchScreen(
                                                     SearchType.PODCASTS -> searchScreenState.searchPodcastsResult
                                                 }
 
-                                            Crossfade(targetState = currentResults.isNotEmpty()) {
+                                            BrowseSwitch(targetState = currentResults.isNotEmpty()) {
                                                 if (it) {
                                                     LazyColumn(
                                                         contentPadding =
@@ -1441,14 +1443,26 @@ private fun SearchCoverTile(result: Any, nav: NavController) {
         }
         else -> return
     }
-    Column(Modifier.fillMaxWidth().glassPress().clickable { nav.navigate(destination) }) {
+    val origin = rememberCoverOrigin(
+        when (destination) {
+            is AlbumDestination -> destination.browseId
+            is PlaylistDestination -> destination.playlistId
+            is ArtistDestination -> destination.channelId
+            is PodcastDestination -> destination.podcastId
+            else -> null
+        },
+    )
+    Column(Modifier.fillMaxWidth().glassPress().clickable {
+        origin.capture()
+        nav.navigate(destination)
+    }) {
         AsyncImage(
             model = image,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             error = rememberHolderPainter(),
             fallback = rememberHolderPainter(),
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+            modifier = origin.modifier.fillMaxWidth().aspectRatio(1f)
                 .clip(if (result is ArtistsResult) CircleShape else RoundedCornerShape(18.dp)),
         )
         Text(title, Modifier.padding(top = 8.dp), color = Color.White, style = typo().titleSmall,

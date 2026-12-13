@@ -4,7 +4,6 @@ package com.maxrave.simpmusic.ui.screen.player
 
 import androidx.compose.animation.Animatable
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.MutableTransitionState
@@ -86,7 +85,6 @@ import com.maxrave.domain.utils.YouTubeLikeStatus
 import com.maxrave.domain.utils.toSongEntity
 import com.maxrave.simpmusic.ui.component.NowPlayingBottomSheet
 import com.maxrave.simpmusic.ui.component.QueueBottomSheet
-import com.maxrave.simpmusic.ui.component.IMMERSIVE_STYLE
 import com.maxrave.simpmusic.ui.component.LocalPhonePlayer
 import com.maxrave.simpmusic.ui.component.currentPlayerStyle
 import com.maxrave.simpmusic.ui.screen.player.content.ImmersivePlayer
@@ -510,24 +508,17 @@ fun NowPlayingScreenContent(
         }
     }
 
-    // Crossfade: RGB rainbow color cycling when transitioning between tracks
-    val infiniteTransition = rememberInfiniteTransition(label = "crossfadeRainbow")
-    val rainbowHue by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(1000, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-        label = "rainbowHue",
-    )
-    val rainbowColor = hsvToColor(rainbowHue, 1f, 1f)
-    val sliderTrackColor by animateColorAsState(
-        targetValue = if (timelineState.isCrossfading) rainbowColor else Color.White,
-        animationSpec = tween(300),
-        label = "sliderCrossfadeColor",
-    )
+    val phone = LocalPhonePlayer.current
+    val sliderTrackColor = if (phone == null && timelineState.isCrossfading) {
+        val transition = rememberInfiniteTransition(label = "crossfadeRainbow")
+        val hue by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(1000, easing = LinearEasing), RepeatMode.Restart),
+            label = "rainbowHue",
+        )
+        hsvToColor(hue, 1f, 1f)
+    } else Color.White
 
     // Show ControlLayout Or Show Artist Badge
     var showHideControlLayout by rememberSaveable {
@@ -994,8 +985,7 @@ fun NowPlayingScreenContent(
         )
     }
 
-    val phone = LocalPhonePlayer.current
-    if (phone != null && nowPlayingStyle == IMMERSIVE_STYLE) {
+    if (phone != null) {
         ImmersivePlayer(state, actions, phone)
         return
     }

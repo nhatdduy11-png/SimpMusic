@@ -97,12 +97,16 @@ private fun ProfileRow(icon: ImageVector, label: String, detail: String? = null,
             .clickable(onClick = tap).padding(horizontal = 18.dp, vertical = if (featured) 28.dp else 18.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = Color.White)
+        if (!featured) Icon(icon, null, tint = Color.White)
         Column(Modifier.weight(1f)) {
             Text(label, style = if (featured) typo().headlineMedium else typo().titleMedium, color = Color.White)
             if (detail != null) Text(detail, style = typo().bodySmall, color = Color.LightGray)
         }
-        Icon(SimpIcons.ArrowForwardIos, null, modifier = Modifier.size(16.dp), tint = Color.LightGray)
+        if (featured) {
+            Icon(icon, null, Modifier.size(66.dp), tint = Color.White.copy(alpha = 0.5f))
+        } else {
+            Icon(SimpIcons.ArrowForwardIos, null, modifier = Modifier.size(16.dp), tint = Color.LightGray)
+        }
     }
 }
 
@@ -120,7 +124,11 @@ internal fun AudioLab(nav: NavController) {
         IconButton(onClick = { nav.popBackStack() }) {
             Icon(SimpIcons.ArrowBackIosNew, stringResource(Res.string.phone_collapse), tint = Color.White)
         }
-        Text(stringResource(Res.string.phone_audio_lab), style = typo().headlineLarge, fontWeight = FontWeight.Bold, color = Color.White)
+        Text(
+            stringResource(Res.string.phone_audio_lab),
+            modifier = Modifier.padding(start = 6.dp, top = 14.dp, bottom = 26.dp),
+            style = typo().displaySmall, fontWeight = FontWeight.Bold, color = Color.White,
+        )
         ProfileRow(SimpIcons.Headphones, stringResource(Res.string.audio_quality), QUALITY.normalize(quality), true) { expanded = !expanded }
         AnimatedVisibility(expanded) {
             Column {

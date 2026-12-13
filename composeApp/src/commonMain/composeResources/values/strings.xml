@@ -1288,6 +1288,11 @@
     <string name="player_plain_controls">Minimal playback buttons</string>
     <string name="player_reset_appearance">Reset appearance</string>
     <string name="phone_profile">Profile</string>
+    <string name="phone_track_info">Track information</string>
+    <string name="phone_poster">Poster</string>
+    <string name="phone_floating">Floating cover</string>
+    <string name="phone_motion">Motion</string>
+    <string name="phone_depth">Depth</string>
     <string name="phone_immersive">Edge to edge</string>
     <string name="phone_audio_lab">Audio Lab</string>
     <string name="transport_pause">Pause</string>

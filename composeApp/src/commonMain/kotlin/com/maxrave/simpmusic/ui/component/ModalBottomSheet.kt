@@ -1015,13 +1015,14 @@ fun QueueBottomSheet(
     val windowInsets = WindowInsets.systemBars
     val sheetState =
         rememberModalBottomSheetState(
-            skipPartiallyExpanded = true,
+            skipPartiallyExpanded = !phone,
         )
     val lazyListState = rememberLazyListState()
     val dragDropState =
         rememberDragDropState(lazyListState) { from, to ->
             coroutineScope.launch {
-                musicServiceHandler.swap(from, to)
+                val tracks = musicServiceHandler.queueData.value?.data?.listTracks.orEmpty()
+                if (from in tracks.indices && to in tracks.indices) musicServiceHandler.swap(from, to)
             }
         }
     var overscrollJob by remember { mutableStateOf<Job?>(null) }
@@ -1097,7 +1098,7 @@ fun QueueBottomSheet(
             dragHandle = {},
             scrimColor = Color.Black.copy(alpha = .5f),
             sheetState = sheetState,
-            modifier = Modifier.fillMaxHeight(if (phone) 0.88f else 1f),
+            modifier = Modifier.fillMaxHeight(if (phone) 0.94f else 1f),
             contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
             shape = RectangleShape,
         ) {
@@ -1172,24 +1173,26 @@ fun QueueBottomSheet(
                         },
                     )
 
-                    Spacer(modifier = Modifier.height(if (phone) 4.dp else 20.dp))
-                    Text(
-                        text = stringResource(Res.string.now_playing),
-                        style = typo().titleMedium,
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                    )
-                    SongFullWidthItems(
-                        songEntity = songEntity,
-                        isPlaying = false,
-                        onAddToQueue = null,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(10.dp),
-                    )
+                    if (!phone) {
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Text(
+                            text = stringResource(Res.string.now_playing),
+                            style = typo().titleMedium,
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                        )
+                        SongFullWidthItems(
+                            songEntity = songEntity,
+                            isPlaying = false,
+                            onAddToQueue = null,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(10.dp),
+                        )
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = stringResource(Res.string.queue),
+                            text = if (phone) queue.size.toString() else stringResource(Res.string.queue),
                             style = typo().titleMedium,
                             modifier =
                                 Modifier
@@ -1286,14 +1289,21 @@ fun QueueBottomSheet(
                                         dragDropState = dragDropState,
                                         index = index,
                                         modifier = Modifier,
-                                    ) { _ ->
+                                        previewMove = phone,
+                                    ) { dragging ->
+                                        val highlight = when {
+                                            !phone -> Color.Transparent
+                                            dragging -> Color(0xFF404048)
+                                            track.videoId == songEntity?.videoId -> Color(0xFF28282E)
+                                            else -> Color.Transparent
+                                        }
                                         SongFullWidthItems(
                                             track = track,
                                             isPlaying = track.videoId == songEntity?.videoId,
                                             shouldShowDragHandle = phone,
                                             modifier =
                                                 Modifier
-                                                    .fillMaxWidth(),
+                                                    .fillMaxWidth().background(highlight, RoundedCornerShape(16.dp)),
                                             onClickListener = { videoId ->
                                                 if (videoId == track.videoId) {
                                                     musicServiceHandler.playMediaItemInMediaSource(index)

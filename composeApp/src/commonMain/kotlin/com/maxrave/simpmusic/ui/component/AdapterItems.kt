@@ -613,6 +613,17 @@ fun HomeItemContentPlaylist(
     onPlay: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
+    val origin = rememberCoverOrigin(
+        when (data) {
+            is Content -> data.playlistId ?: data.browseId
+            is LocalPlaylistEntity -> data.id.toString()
+            is AlbumEntity -> data.browseId
+            is PlaylistEntity -> data.id
+            is AlbumsResult -> data.browseId
+            is PlaylistsResult -> data.browseId
+            else -> null
+        },
+    )
     val titleColor = if (forceDark) Color.White else MaterialTheme.colorScheme.onSurface
     val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(thumbSize)
     val (hoverModifier, hovered) = rememberCardHover(enabled = onPlay != null)
@@ -623,7 +634,10 @@ fun HomeItemContentPlaylist(
             .focusable(true)
             .clip(RoundedCornerShape(8.dp))
             .combinedClickable(
-                onClick = onClick,
+                onClick = {
+                    origin.capture()
+                    onClick()
+                },
                 onLongClick = onLongClick,
             ),
     ) {
@@ -742,6 +756,7 @@ fun HomeItemContentPlaylist(
                     modifier =
                         (if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.size(thumbSize))
                             .aspectRatio(1f)
+                            .then(origin.modifier)
                             .clip(
                                 ArtworkShape,
                             ).hoverZoom(hovered),
