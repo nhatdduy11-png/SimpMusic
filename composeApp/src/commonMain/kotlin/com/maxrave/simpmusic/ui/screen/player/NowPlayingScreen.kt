@@ -662,6 +662,7 @@ fun NowPlayingScreenContent(
         )
     val actions =
         NowPlayingContentActions(
+            player = mediaPlayerHandler.player,
             onUIEvent = { sharedViewModel.onUIEvent(it) },
             onSeekToQueueIndex = { index ->
                 mediaPlayerHandler.playMediaItemInMediaSource(index)

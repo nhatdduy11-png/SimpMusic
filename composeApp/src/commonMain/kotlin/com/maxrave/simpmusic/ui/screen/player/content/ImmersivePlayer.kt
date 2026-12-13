@@ -12,7 +12,6 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import com.maxrave.simpmusic.ui.screen.home.heroWipe
@@ -56,8 +55,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import simpmusic.composeapp.generated.resources.*
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
 
 @Composable
 internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingContentActions, motion: PhoneMotion) {
@@ -76,6 +73,7 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
     BoxWithConstraints(
         Modifier.fillMaxSize().playerDrag(motion, fromMini = false),
     ) {
+        val heart = remember(state.videoId) { HeartFlight() }
         val bars = WindowInsets.systemBars.asPaddingValues()
         val room = maxHeight - bars.calculateTopPadding() - bars.calculateBottomPadding()
         val short = room < 550.dp
@@ -248,7 +246,7 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
                                 .padding(horizontal = 8.dp, vertical = 5.dp),
                         )
                     }
-                    LikeButton(state, actions)
+                    LikeButton(state, actions, heart)
                 }
             }
             Box(Modifier.fillMaxWidth().then(reveal)) { SeekLine(state, actions) }
@@ -310,6 +308,7 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
             }
             if (!short) PlayerPageCards(state, actions, reveal)
         }
+        if (heart.active) key(heart) { FlyingHeart(heart) }
     }
 }
 
@@ -349,38 +348,15 @@ internal fun SeekLine(state: NowPlayingContentState, actions: NowPlayingContentA
 }
 
 @Composable
-private fun LikeButton(state: NowPlayingContentState, actions: NowPlayingContentActions) {
+private fun LikeButton(state: NowPlayingContentState, actions: NowPlayingContentActions, heart: HeartFlight) {
     val liked = state.controllerState.isLiked
-    // Pulse and particle timing adapted from Mochy Music's LikeBurst (realidkroo/Mochy-Music, GPL-3.0).
-    val burst = remember(state.videoId) { Animatable(1f) }
-    val pulse = remember(state.videoId) { Animatable(1f) }
-    val scope = rememberCoroutineScope()
-    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val t = burst.value
-            if (t < 1f) repeat(10) { i ->
-                val angle = i * 0.6283185f
-                val distance = size.width * (0.15f + 0.6f * t)
-                drawCircle(Color(0xFFFF7094), 3.dp.toPx() * (1f - t), center + Offset(cos(angle), sin(angle)) * distance)
-            }
-        }
-        PhoneAction(onClick = {
-            if (!liked) {
-                scope.launch {
-                    burst.snapTo(0f)
-                    burst.animateTo(1f, tween(620, easing = LinearOutSlowInEasing))
-                }
-                scope.launch {
-                    pulse.animateTo(1.32f, tween(110, easing = LinearOutSlowInEasing))
-                    pulse.animateTo(1f, spring(0.3f, 360f))
-                }
-            }
-            actions.onUIEvent(UIEvent.ToggleLike)
-        }) {
-            Icon(if (liked) SimpIcons.Favorite else SimpIcons.FavoriteBorder, stringResource(Res.string.like),
-                Modifier.graphicsLayer { scaleX = pulse.value; scaleY = scaleX },
-                tint = if (liked) Color(0xFFFF7094) else Color.White)
-        }
+    PhoneAction(modifier = Modifier.onGloballyPositioned { heart.target = it.boundsInRoot().center }, onClick = {
+        heart.active = !liked
+        actions.onUIEvent(UIEvent.ToggleLike)
+    }) {
+        Icon(if (liked) SimpIcons.Favorite else SimpIcons.FavoriteBorder, stringResource(Res.string.like),
+            Modifier.graphicsLayer { scaleX = heart.landing.value; scaleY = scaleX },
+            tint = if (liked) Color(0xFFFF7094) else Color.White)
     }
 }
 
@@ -393,10 +369,14 @@ internal fun PhoneTransportRow(
     val reveal = if (motion == null) Modifier else Modifier.graphicsLayer {
         alpha = ((motion.fraction - 0.25f) / 0.75f).coerceIn(0f, 1f)
     }
+    val fullWidth = com.maxrave.simpmusic.extension.getScreenSizeInfo().wDP
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically) {
         val control = state.controllerState
-        PhoneSkipButton(next = false, enabled = control.isPreviousAvailable, modifier = reveal) {
+        val skipTime = fullWidth >= 340 && motion?.style == "video" && !state.timelineState.isLive && state.timelineState.total > 0
+        if (skipTime) JumpTen(state, actions, false, reveal)
+        val speed = remember(actions.player) { HoldSpeed(actions.player) }
+        PhoneSkipButton(next = false, speed = speed, enabled = control.isPreviousAvailable, modifier = reveal) {
             actions.onUIEvent(UIEvent.Previous)
         }
         var target by remember { mutableStateOf(Rect.Zero) }
@@ -415,9 +395,32 @@ internal fun PhoneTransportRow(
                 }
             }
         PhonePlayButton(control.isPlaying, false, play) { actions.onUIEvent(UIEvent.PlayPause) }
-        PhoneSkipButton(next = true, enabled = control.isNextAvailable, modifier = reveal) {
+        PhoneSkipButton(next = true, speed = speed, enabled = control.isNextAvailable, modifier = reveal) {
             actions.onUIEvent(UIEvent.Next)
         }
+        if (skipTime) JumpTen(state, actions, true, reveal)
+    }
+}
+
+@Composable
+private fun JumpTen(state: NowPlayingContentState, actions: NowPlayingContentActions, forward: Boolean, modifier: Modifier) {
+    val rotation = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val direction = if (forward) 1 else -1
+    PhoneAction(onClick = {
+        val time = state.timelineFlow.value
+        if (time.total > 0L && !time.isLive) {
+            val target = (time.current + direction * 10000L).coerceIn(0L, time.total)
+            actions.onUIEvent(UIEvent.UpdateProgress(target * 100f / time.total))
+            scope.launch {
+                rotation.animateTo(1f, tween(120))
+                rotation.animateTo(0f, spring(0.4f, 260f))
+            }
+        }
+    }, modifier = modifier) {
+        Text(if (forward) "+10 s" else "−10 s",
+            Modifier.graphicsLayer { rotationZ = direction * 32f * rotation.value },
+            color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }
 

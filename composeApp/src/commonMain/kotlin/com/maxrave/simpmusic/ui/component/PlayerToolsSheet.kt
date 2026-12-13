@@ -113,7 +113,7 @@ private const val DEFAULT_RADIUS = 20
 private const val DEFAULT_BLUR = 64
 
 @Composable
-private fun playerPreference(key: String, fallback: Int): Int {
+internal fun playerPreference(key: String, fallback: Int): Int {
     val store = koinInject<DataStoreManager>()
     val raw by remember(store, key) { store.getString(key) }.collectAsStateWithLifecycle(null)
     return raw?.toIntOrNull() ?: fallback

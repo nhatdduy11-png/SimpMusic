@@ -924,7 +924,7 @@ private fun Modifier.lyricMotion(
         alpha = opacity
         scaleX = zoom * press
         scaleY = scaleX
-        translationY = drop * 6.dp.toPx()
+        translationY = drop * 3.dp.toPx()
     }
 }
 
@@ -932,26 +932,41 @@ private fun Modifier.lyricMotion(
 private fun InterludeDots(start: Long, end: Long, now: Long, active: Boolean) {
     val duration = (end - start).coerceAtLeast(1)
     val progress = ((now - start).toFloat() / duration).coerceIn(0f, 1f)
-    Row(Modifier.padding(vertical = 22.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    fun smooth(value: Float): Float {
+        val x = value.coerceIn(0f, 1f)
+        return x * x * (3f - 2f * x)
+    }
+    val finale = smooth((progress - 0.88f) / 0.12f)
+    Row(Modifier.padding(vertical = 22.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         repeat(3) { index ->
             val pop = remember(start, index) { androidx.compose.animation.core.Animatable(0f) }
             LaunchedEffect(active, start) {
                 if (active) {
-                    delay(index * 85L)
+                    delay(index * 70L)
                     pop.animateTo(1f, spring(0.55f, 260f))
                 } else {
-                    pop.animateTo(0f, tween(250))
+                    pop.animateTo(0f, tween(475, easing = androidx.compose.animation.core.CubicBezierEasing(0.42f, 0f, 0.16f, 1f)))
                 }
             }
-            val fill by animateFloatAsState((progress * 3f - index).coerceIn(0f, 1f), tween(100))
-            Box(
-                Modifier.size(10.dp).graphicsLayer {
-                    alpha = 0.38f + 0.62f * fill
-                    scaleX = 0.65f + pop.value * (0.45f + 0.35f * kotlin.math.sin(3.141593f * fill))
-                    scaleY = scaleX
-                    translationY = -pop.value * 4.dp.toPx()
-                }.background(Color.White, androidx.compose.foundation.shape.CircleShape),
-            )
+            val fill = smooth((progress * 3f - index) / 0.55f)
+            val sinceLit = (progress - (index + 0.55f) / 3f) * duration
+            val glow = if (sinceLit < 0f) fill else kotlin.math.exp(-sinceLit / 900f)
+            val phase = (now - start) % 2600L / 2600f * 6.283185f - index * 0.9f
+            androidx.compose.foundation.Canvas(
+                Modifier.size(12.dp).graphicsLayer {
+                    alpha = (0.3f + 0.7f * fill) * pop.value.coerceIn(0f, 1f)
+                    scaleX = pop.value
+                    scaleY = pop.value
+                    translationY = kotlin.math.sin(phase) * 1.8.dp.toPx()
+                },
+            ) {
+                val radius = size.minDimension * 0.5f
+                drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(
+                    listOf(Color.White.copy(alpha = 0.65f * maxOf(glow, finale)), Color.Transparent),
+                    center = center, radius = radius * 2.6f,
+                ), radius = radius * 2.6f)
+                drawCircle(Color.White.copy(alpha = 0.75f + 0.25f * fill), radius)
+            }
         }
     }
 }

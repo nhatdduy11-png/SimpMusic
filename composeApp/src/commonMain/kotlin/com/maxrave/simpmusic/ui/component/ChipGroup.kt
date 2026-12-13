@@ -1,6 +1,7 @@
 package com.maxrave.simpmusic.ui.component
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import com.maxrave.simpmusic.ui.theme.glassPress
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn

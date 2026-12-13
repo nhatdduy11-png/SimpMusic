@@ -162,6 +162,7 @@ class NowPlayingContentState(
  */
 @Stable
 class NowPlayingContentActions(
+    val player: com.maxrave.domain.mediaservice.player.MediaPlayerInterface,
     val onUIEvent: (UIEvent) -> Unit,
     val onSeekToQueueIndex: (Int) -> Unit,
     val onArtworkBitmap: (ImageBitmap) -> Unit,

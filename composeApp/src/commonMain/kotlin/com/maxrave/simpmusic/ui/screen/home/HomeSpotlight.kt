@@ -143,7 +143,12 @@ internal fun HomeSpotlight(
     tools?.let { PlayerToolsSheet(it, picks.getOrNull(pager.currentPage)?.thumbnails?.lastOrNull()?.url) { tools = null } }
 
     if (LocalPhonePlayer.current != null) {
-        PhoneSpotlight(picks, viewModel, navController, scrollOffset) { menu = it.toTrack().toSongEntity() }
+        val pool = remember(shelves) {
+            shelves.asSequence().flatMap { it.contents.asSequence() }.filterNotNull()
+                .filter { !it.videoId.isNullOrBlank() && it.thumbnails.isNotEmpty() }
+                .distinctBy { it.videoId }.take(50).toList()
+        }
+        PhoneSpotlight(picks, pool, viewModel, navController, scrollOffset) { menu = it.toTrack().toSongEntity() }
         RecentlyPlayed(viewModel, navController)
         return
     }
@@ -335,6 +340,7 @@ private fun SpotlightAction(icon: ImageVector, label: String, highlight: Boolean
 @Composable
 private fun PhoneSpotlight(
     picks: List<Content>,
+    pool: List<Content>,
     viewModel: HomeViewModel,
     nav: NavController,
     scrollOffset: () -> Int,
@@ -345,6 +351,7 @@ private fun PhoneSpotlight(
         return
     }
     val pager = rememberPagerState { picks.size }
+    var rolling by remember { mutableStateOf(false) }
     val dragging by pager.interactionSource.collectIsDraggedAsState()
     var manual by remember { mutableStateOf(false) }
     LaunchedEffect(dragging, pager.isScrollInProgress) {
@@ -353,8 +360,8 @@ private fun PhoneSpotlight(
     }
     val curve by animateFloatAsState(if (manual) 1f else 0f, tween(260), label = "hero wipe")
     val onTop = remember(scrollOffset) { androidx.compose.runtime.derivedStateOf { scrollOffset() == 0 } }
-    LaunchedEffect(picks.size, dragging, onTop.value) {
-        if (picks.size < 2 || dragging || !onTop.value) return@LaunchedEffect
+    LaunchedEffect(picks.size, dragging, onTop.value, rolling) {
+        if (rolling || picks.size < 2 || dragging || !onTop.value) return@LaunchedEffect
         while (true) {
             delay(5500L)
             if (!pager.isScrollInProgress) {
@@ -368,7 +375,7 @@ private fun PhoneSpotlight(
     val height = (getScreenSizeInfo().hDP * 0.6f).coerceIn(320f, 640f).dp
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     val blur = isLyricsBlurSupported()
-    HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(height)) { page ->
+    HorizontalPager(state = pager, userScrollEnabled = !rolling, modifier = Modifier.fillMaxWidth().height(height)) { page ->
         val pick = picks[page]
         val artist = pick.artists?.firstOrNull { it.name.isNotBlank() }
         val artistId = artist?.id?.takeIf { it.isNotBlank() }
@@ -439,6 +446,9 @@ private fun PhoneSpotlight(
                     ) {
                         Icon(SimpIcons.PlayArrow, null, Modifier.size(20.dp), tint = Color.Black)
                         Text(stringResource(Res.string.transport_play), style = typo().titleSmall, color = Color.Black)
+                    }
+                    if (pool.size >= 4 && page == pager.currentPage) {
+                        RadioRoll(pool, rolling, { rolling = it }) { it.playRadio(viewModel) }
                     }
                     IconButton(onClick = { more(pick) }) {
                         Icon(SimpIcons.MoreVert, stringResource(Res.string.more), tint = Color.White)
