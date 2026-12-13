@@ -6,7 +6,27 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.maxrave.simpmusic.expect.ui.isLyricsBlurSupported
+import kotlin.math.roundToInt
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
@@ -36,7 +56,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import coil3.compose.AsyncImage
 import com.maxrave.domain.data.player.GenericMediaItem
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
-import com.maxrave.simpmusic.ui.icon.*
 import com.maxrave.simpmusic.ui.navigation.destination.home.*
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.MixForYouDestination
@@ -65,7 +84,6 @@ actual fun LiquidGlassAppBottomNavigationBar(
     val visible = now?.mediaItem?.let { it != GenericMediaItem.EMPTY } == true
     val entry by navController.currentBackStackEntryAsState()
     val destinations = listOf(HomeDestination, SearchDestination, LibraryDestination, ProfileDestination)
-    val icons = listOf(SimpIcons.Home, SimpIcons.Search, SimpIcons.LibraryMusic, SimpIcons.Person)
     val labels = listOf(Res.string.home, Res.string.search, Res.string.library, Res.string.phone_profile)
     var lastTab by rememberSaveable { mutableIntStateOf(0) }
     val current = entry?.destination
@@ -81,50 +99,79 @@ actual fun LiquidGlassAppBottomNavigationBar(
         if (selected != lastTab) movingRight = selected > lastTab
         lastTab = selected
     }
+    val pickTab: (Int) -> Unit = { index ->
+        val destination = destinations[index]
+        if (tab == index) {
+            reloadDestinationIfNeeded(destination::class)
+        } else {
+            navController.navigate(destination) {
+                popUpTo(navController.graph.startDestinationId) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
+    val pick by rememberUpdatedState(pickTab)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    var dragged by remember { mutableStateOf<Float?>(null) }
+    var tapped by remember { mutableStateOf(false) }
+    LaunchedEffect(selected) {
+        tapped = true
+        kotlinx.coroutines.delay(450L)
+        tapped = false
+    }
+    val raised = tapped || dragged != null
+    val lift by animateFloatAsState(if (raised) 1f else 0f, if (raised) spring(0.55f, 420f) else spring(0.7f, 300f))
     Column(
-        Modifier.fillMaxWidth().background(Color.Black).navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 5.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         AnimatedVisibility(visible) {
-            DockPlayer(viewModel, onOpenNowPlaying)
+            DockPlayer(viewModel, onOpenNowPlaying, backdrop, liquidGlass)
         }
         BoxWithConstraints(
-            Modifier.fillMaxWidth().height(56.dp).clip(CircleShape)
-                .background(Color(0xFF141416)).padding(horizontal = 8.dp, vertical = 5.dp),
+            Modifier.fillMaxWidth().height(64.dp).dockGlass(backdrop, CircleShape, liquidGlass)
+                .padding(horizontal = 6.dp, vertical = 8.dp)
+                .pointerInput(rtl) {
+                    fun position(x: Float): Float {
+                        val fraction = x / size.width.coerceAtLeast(1)
+                        return ((if (rtl) 1f - fraction else fraction) * 4f - 0.5f).coerceIn(0f, 3f)
+                    }
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragged = position(it.x) },
+                        onDragCancel = { dragged = null },
+                        onDragEnd = {
+                            val target = dragged?.roundToInt()
+                            dragged = null
+                            if (target != null) pick(target)
+                        },
+                    ) { change, _ ->
+                        change.consume()
+                        dragged = position(change.position.x)
+                    }
+                },
         ) {
             val cell = maxWidth / 4
-            // Lead/trail spring tuning follows Mochy Music's NavPill (realidkroo/Mochy-Music, GPL-3.0).
-            val goingRight = if (selected == lastTab) movingRight else selected > lastTab
-            val start by animateFloatAsState(selected.toFloat(), spring(0.82f, if (goingRight) 320f else 700f))
-            val end by animateFloatAsState(selected + 1f, spring(0.82f, if (goingRight) 700f else 320f))
+            val target = dragged ?: selected.toFloat()
+            val goingRight = if (dragged != null) target > selected else if (selected == lastTab) movingRight else selected > lastTab
+            val start by animateFloatAsState(target, spring(0.82f, if (goingRight) 320f else 700f))
+            val end by animateFloatAsState(target + 1f, spring(0.82f, if (goingRight) 700f else 320f))
             Box(
-                Modifier.offset(x = cell * start + 4.dp)
-                    .width((cell * (end - start) - 8.dp).coerceAtLeast(1.dp))
-                    .fillMaxHeight().background(Color(0xFF353539), CircleShape),
+                Modifier.offset(x = cell * start + 2.dp)
+                    .width((cell * (end - start) - 4.dp).coerceAtLeast(1.dp))
+                    .fillMaxHeight().graphicsLayer {
+                        scaleX = 1f + lift * 0.07f
+                        scaleY = 1f + lift * 0.12f
+                    }.background(Color.White.copy(alpha = 0.1f + 0.07f * lift), CircleShape),
             )
             Row(Modifier.fillMaxSize()) {
-                destinations.forEachIndexed { index, destination ->
-                    val active = selected == index
-                    val scale by animateFloatAsState(if (active) 1.13f else 1f, spring(0.55f, 420f))
+                labels.forEachIndexed { index, label ->
                     Box(
                         Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
-                            .selectable(active, role = Role.Tab) {
-                                if (tab == index) {
-                                    reloadDestinationIfNeeded(destination::class)
-                                } else {
-                                    navController.navigate(destination) {
-                                        popUpTo(navController.graph.startDestinationId) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                }
-                            },
+                            .selectable(selected == index, role = Role.Tab) { pick(index) },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(icons[index], stringResource(labels[index]),
-                            Modifier.size(23.dp).graphicsLayer { scaleX = scale; scaleY = scale },
-                            tint = if (active) Color.White else Color(0xFFB4B4B9))
+                        DockIcon(index, target.roundToInt() == index, stringResource(label))
                     }
                 }
             }
@@ -132,25 +179,103 @@ actual fun LiquidGlassAppBottomNavigationBar(
     }
 }
 
+// The screen is recorded by App, outside the dock. Only the sampled pixels are blurred.
+private fun Modifier.dockGlass(backdrop: PlatformBackdrop, shape: Shape, liquid: Boolean): Modifier {
+    val base = clip(shape).border(0.8.dp, Color.White.copy(alpha = 0.08f), shape)
+    if (!isLyricsBlurSupported()) return base.background(Color(0xEA141416))
+    return base.drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        effects = { blur(24.dp.toPx()) },
+        onDrawSurface = {
+            drawRect(Brush.verticalGradient(
+                if (liquid) listOf(Color(0xA61C1C20), Color(0xB8121215))
+                else listOf(Color(0xBD1C1C20), Color(0xCC121215)),
+            ))
+        },
+    )
+}
+
 @Composable
-private fun DockPlayer(viewModel: SharedViewModel, open: () -> Unit) {
+private fun DockIcon(index: Int, active: Boolean, label: String) {
+    val lit by animateFloatAsState(if (active) 1f else 0f, spring(0.75f, 520f))
+    Canvas(Modifier.size(if (index < 2) 22.dp else 24.dp).semantics { contentDescription = label }) {
+        val unit = size.width / 24f
+        val ink = Color.White.copy(alpha = 0.7f + 0.3f * lit.coerceIn(0f, 1f))
+        val fill = Color.White.copy(alpha = lit.coerceIn(0f, 1f))
+        val stroke = Stroke(2.1f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        fun point(x: Float, y: Float) = Offset(x * unit, y * unit)
+        when (index) {
+            0 -> {
+                val home = Path().apply {
+                    moveTo(1.8f * unit, 10f * unit)
+                    lineTo(12f * unit, 2f * unit)
+                    lineTo(22.2f * unit, 10f * unit)
+                    lineTo(22.2f * unit, 22f * unit)
+                    lineTo(15.2f * unit, 22f * unit)
+                    lineTo(15.2f * unit, 14f * unit)
+                    lineTo(8.8f * unit, 14f * unit)
+                    lineTo(8.8f * unit, 22f * unit)
+                    lineTo(1.8f * unit, 22f * unit)
+                    close()
+                }
+                drawPath(home, fill)
+                drawPath(home, ink, style = stroke)
+            }
+            1 -> {
+                drawCircle(fill, 8f * unit, point(10f, 10f))
+                drawCircle(ink, 8f * unit, point(10f, 10f), style = stroke)
+                drawLine(ink, point(16f, 16f), point(22.5f, 22.5f), stroke.width, StrokeCap.Round)
+            }
+            2 -> {
+                val radius = CornerRadius(3f * unit)
+                val bounds = Size(17f * unit, 18f * unit)
+                drawLine(ink, point(2f, 6f), point(2f, 19f), stroke.width, StrokeCap.Round)
+                drawRoundRect(fill, point(5f, 3f), bounds, radius)
+                drawRoundRect(ink, point(5f, 3f), bounds, radius, style = stroke)
+                val note = androidx.compose.ui.graphics.lerp(ink, Color.Black, lit.coerceIn(0f, 1f))
+                drawCircle(note, 2.5f * unit, point(12f, 15f))
+                drawLine(note, point(13.5f, 15f), point(13.5f, 9f), stroke.width)
+                drawLine(note, point(12.5f, 9f), point(17f, 9f), stroke.width)
+            }
+            else -> {
+                val mark = Path().apply {
+                    moveTo(4f * unit, 5f * unit)
+                    cubicTo(4f * unit, 2f * unit, 6f * unit, 1f * unit, 9f * unit, 3f * unit)
+                    lineTo(20f * unit, 10f * unit)
+                    quadraticTo(23f * unit, 12f * unit, 20f * unit, 14f * unit)
+                    lineTo(9f * unit, 21f * unit)
+                    cubicTo(6f * unit, 23f * unit, 4f * unit, 22f * unit, 4f * unit, 19f * unit)
+                    close()
+                }
+                drawPath(mark, fill)
+                drawPath(mark, ink, style = stroke)
+                val accent = androidx.compose.ui.graphics.lerp(ink, Color.Black, lit.coerceIn(0f, 1f))
+                drawCircle(accent, 2f * unit, point(10f, 10f))
+                drawLine(accent, point(8f, 15f), point(13f, 15f), stroke.width, StrokeCap.Round)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DockPlayer(viewModel: SharedViewModel, open: () -> Unit, backdrop: PlatformBackdrop, liquid: Boolean) {
     val motion = LocalPhonePlayer.current ?: return
     val data by viewModel.nowPlayingScreenData.collectAsStateWithLifecycle()
     val state by viewModel.controllerState.collectAsStateWithLifecycle()
-    val timeline by viewModel.timeline.collectAsStateWithLifecycle()
     val latest by rememberUpdatedState(state)
     val swipe = remember { mutableFloatStateOf(0f) }
     val translation by animateFloatAsState(swipe.floatValue, spring(0.8f, 720f))
     Box(
-        Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(15.dp))
+        Modifier.fillMaxWidth().height(64.dp)
             .graphicsLayer { alpha = (1f - motion.fraction * 5f).coerceIn(0f, 1f) }
-            .background(Color(0xFF1A1A1D))
+            .dockGlass(backdrop, RoundedCornerShape(20.dp), liquid)
             .playerDrag(motion, fromMini = true) {
                 viewModel.stopPlayer()
                 viewModel.isServiceRunning = false
             }.clickable(onClick = open),
     ) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(10.dp))
                     .pointerInput(viewModel) {
@@ -173,7 +298,7 @@ private fun DockPlayer(viewModel: SharedViewModel, open: () -> Unit) {
             ) {
                 Crossfade(
                     targetState = data.thumbnailURL,
-                    modifier = Modifier.size(48.dp).onGloballyPositioned { motion.cover = it.boundsInRoot() }
+                    modifier = Modifier.width(if (data.isVideo) 85.dp else 48.dp).height(48.dp).onGloballyPositioned { motion.cover = it.boundsInRoot() }
                         .clip(RoundedCornerShape(9.dp)),
                     animationSpec = tween(350),
                 ) { cover ->
@@ -182,26 +307,21 @@ private fun DockPlayer(viewModel: SharedViewModel, open: () -> Unit) {
                         contentScale = ContentScale.Crop, fallback = rememberHolderPainter(),
                     )
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(12.dp))
                 AnimatedContent(
                     targetState = data.nowPlayingTitle to data.artistName,
                     modifier = Modifier.weight(1f).onGloballyPositioned { motion.info = it.boundsInRoot() },
                     label = "dock metadata",
                 ) { (title, artist) ->
                     Column {
-                        Text(title, style = typo().titleSmall, fontSize = 14.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(artist, style = typo().bodySmall, fontSize = 12.sp, color = Color.LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(title, style = typo().titleSmall, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(artist, style = typo().bodySmall, fontSize = 13.sp, lineHeight = 16.sp, color = Color.LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
             PhonePlayButton(state.isPlaying, true, Modifier.onGloballyPositioned { motion.playButton = it.boundsInRoot() }) { viewModel.onUIEvent(UIEvent.PlayPause) }
             PhoneSkipButton(next = true, enabled = state.isNextAvailable, mini = true) {
                 viewModel.onUIEvent(UIEvent.Next)
-            }
-        }
-        if (timeline.total > 0 && !timeline.isLive) {
-            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.dp).background(Color.DarkGray)) {
-                Box(Modifier.fillMaxWidth((timeline.current.toFloat() / timeline.total).coerceIn(0f, 1f)).fillMaxHeight().background(Color.White))
             }
         }
     }

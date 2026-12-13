@@ -167,7 +167,7 @@
     <string name="albums_inArtist">Албуми</string>
     <string name="singles_inArtist">Сингли</string>
     <string name="fans_might_also_like_inArtist">Почитателите може да харесат и</string>
-    <string name="crash_log">SimpMusic се срина. Извиняваме се за неудобството.\nИзпрати crash-log на разработчика</string>
+    <string name="crash_log">Dino Music се срина. Извиняваме се за неудобството.\nИзпрати crash-log на разработчика</string>
     <string name="crash">Сриване</string>
     <string name="send">Изпрати</string>
     <string name="mail_subject">Докладване за срив</string>
@@ -228,7 +228,7 @@
     <string name="save">Запази</string>
     <string name="crop_cover">Изрежи обложката</string>
     <string name="saved">Запазено</string>
-    <string name="sponsor_block_intro">SponsorBlock е система за прескачане на досадни части от YouTube видеа.\nЗа повече информация: https://sponsor.ajay.app/\nIn SimpMusic, SponsorBlock е наличен когато устройството е на линия</string>
+    <string name="sponsor_block_intro">SponsorBlock е система за прескачане на досадни части от YouTube видеа.\nЗа повече информация: https://sponsor.ajay.app/\nIn Dino Music, SponsorBlock е наличен когато устройството е на линия</string>
     <string name="skip_sponsor_part_of_video">Прескачане на спонсорираната част</string>
     <string name="customactivityoncrash_error_activity_error_occurred_explanation">Появи се непредвидена грешка. Извиняваме се за неудобството.</string>
     <string name="customactivityoncrash_error_activity_restart_app">Рестартирай приложението</string>
@@ -269,7 +269,7 @@
     <string name="saved_to_local_playlist">Запазено в локален плейлист</string>
     <string name="if_you_want_to_unsync_this_playlist_please_go_to_local_playlist">ако искате да разсинхронизирате този плейлист, моля, отидете в локален плейлист</string>
     <string name="log_in_to_get_YouTube_playlist">Влезте за да получите YouTube Playlist</string>
-    <string name="sync_playlist_warning">SimpMusic ще създаде YouTube Music Playlist автоматично. Сигурни ли сте?</string>
+    <string name="sync_playlist_warning">Dino Music ще създаде YouTube Music Playlist автоматично. Сигурни ли сте?</string>
     <string name="syncing">Синхронизиране</string>
     <string name="unsync_playlist_warning">"Разсинхронизиране на този плейлист? Този плейлист ще бъде премахнат от YouTube Music "</string>
     <string name="unsyncing">Разсинхронизиране</string>
@@ -285,7 +285,7 @@
     <string name="email">Имейл</string>
     <string name="password">Парола</string>
     <string name="please_enter_your_email_and_password">Моля, въведете вашият имейл и парола</string>
-    <string name="translation_language_message">Въведете код на език (Напр: bg) (2 букви). Оставете празно ако искате да използвате езика на SimpMusic.</string>
+    <string name="translation_language_message">Въведете код на език (Напр: bg) (2 букви). Оставете празно ако искате да използвате езика на Dino Music.</string>
     <string name="invalid_language_code">Невалиден код на език</string>
     <string name="lyrics_provider_youtube">Текст предоставен от YouTube</string>
     <string name="lyrics_provider_betterlyrics">Лирики придоставени от BetterLyrics</string>
@@ -385,7 +385,7 @@
     <string name="reverb_help_predelay_meaning">Предварителното закъснение е тишината преди началото на реверберацията. По-дългата пауза запазва сухия звук ясен и отдалечава стените.</string>
     <string name="reverb_help_damping_meaning">Затихването е мястото, откъдето опашката започва да губи високите честоти. Тя потъмнява, докато заглъхва, както въздухът и меките повърхности поглъщат високите тонове.</string>
     <string name="reverb_help_mix">Смесването е делът на обработения звук: плъзгачът задава колко от помещението чуваш спрямо сухия сигнал, еднакво на Android и Desktop.</string>
-    <string name="sync_follow_to_youtube_description">Когато следваш изпълнител в SimpMusic, се абонираш и за канала му в профила ти в YouTube</string>
+    <string name="sync_follow_to_youtube_description">Когато следваш изпълнител в Dino Music, се абонираш и за канала му в профила ти в YouTube</string>
     <string name="sync_follow_failed">Абонаментът ти в YouTube не можа да се обнови</string>
     <string name="subscribed_on_youtube">Абониран в YouTube</string>
     <string name="unsubscribed_on_youtube">Отписан в YouTube</string>
@@ -406,7 +406,7 @@
     <string name="enable_spotify_lyrics">Включи Spotify Lyrics</string>
     <string name="spotify_lyrícs_info">Повече текстове без превод</string>
     <string name="enable_canvas">Включване на Canvas</string>
-    <string name="canvas_info">Покажи Spotify Canvas в SimpMusic</string>
+    <string name="canvas_info">Покажи Spotify Canvas в Dino Music</string>
     <string name="enable_animated_artwork">Анимирана обложка</string>
     <string name="animated_artwork_info">Пуска анимираната обложка на албума вместо Canvas. Не е нужен профил. Албумите без такава запазват неподвижната обложка.</string>
     <string name="spotify_lyrics_provider">Текст предоставен от Spotify</string>
@@ -487,7 +487,7 @@
     <string name="loading">Зареждане</string>
     <string name="updating">Актуализиране</string>
     <string name="go_to_log_in_page">Отиди на страницата за вход</string>
-    <string name="log_in_warning">YouTube Music вече изисква да сте вписани за да стриймвате музика, Piped понякога също не работи. Трябва да влезете в YouTube по-добро преживяване със SimpMusic.</string>
+    <string name="log_in_warning">YouTube Music вече изисква да сте вписани за да стриймвате музика, Piped понякога също не работи. Трябва да влезете в YouTube по-добро преживяване със Dino Music.</string>
     <string name="spotify_canvas_cache">Spotify кеш на изображенията</string>
     <string name="clear_canvas_cache">Изстрий кеша на изображенията</string>
     <string name="listening_history">История на слушане</string>
@@ -772,7 +772,7 @@
     <string name="downvote">Не харесвам</string>
     <string name="vote_submitted">Благодарим, че гласува за този текст!</string>
     <string name="vote_error">Изпращането не успя</string>
-    <string name="open_app">Отвори SimpMusic</string>
+    <string name="open_app">Отвори Dino Music</string>
     <string name="close_miniplayer">Затвори мини плейъра</string>
     <string name="open_miniplayer">Отвори мини плейъра</string>
     <string name="quit_app">Изход от приложението</string>
@@ -870,13 +870,13 @@
     <string name="lt_room_code_incomplete">Въведи кода на стаята, %1$d букви и цифри</string>
     <string name="lt_show_qr">Покажи QR кода</string>
     <string name="lt_qr_title">Сканирай, за да влезеш</string>
-    <string name="lt_qr_desc">Сканирай го в SimpMusic или с камерата на телефон, на който е инсталиран SimpMusic. Всички трябва да са на един и същ сървър.</string>
+    <string name="lt_qr_desc">Сканирай го в Dino Music или с камерата на телефон, на който е инсталиран Dino Music. Всички трябва да са на един и същ сървър.</string>
     <string name="lt_scan_qr">Сканирай QR код</string>
     <string name="lt_scan_qr_image">Прочети QR код от изображение</string>
     <string name="lt_scan_hint">Насочи камерата към QR кода на стаята</string>
     <string name="lt_scan_not_a_room">Този QR код не е стая на Listen Together</string>
     <string name="lt_scan_unreadable">В това изображение няма QR код на Listen Together</string>
-    <string name="lt_scan_camera_needed">SimpMusic използва камерата само за сканиране на QR кода на стаята.</string>
+    <string name="lt_scan_camera_needed">Dino Music използва камерата само за сканиране на QR кода на стаята.</string>
     <string name="lt_scan_camera_blocked">Достъпът до камерата е изключен за SimpMusic. Включи го в Настройки, за да сканираш кода.</string>
     <string name="lt_already_in_room">Напусни тази стая, преди да влезеш в друга</string>
     <string name="share_lyrics">Сподели текста</string>

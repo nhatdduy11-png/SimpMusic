@@ -15,6 +15,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import com.maxrave.simpmusic.ui.screen.home.heroWipe
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,7 +49,7 @@ import com.maxrave.simpmusic.extension.elapsedLabel
 import com.maxrave.simpmusic.extension.lengthLabel
 import com.maxrave.simpmusic.ui.component.*
 import com.maxrave.simpmusic.ui.icon.*
-import com.maxrave.simpmusic.ui.theme.glassPress
+import com.maxrave.simpmusic.expect.ui.CoverFeather
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.UIEvent
 import kotlinx.coroutines.launch
@@ -77,16 +80,21 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
         val room = maxHeight - bars.calculateTopPadding() - bars.calculateBottomPadding()
         val short = room < 550.dp
         val roomForQuality = !short && maxWidth >= 345.dp
-        val floating = motion.style == FLOAT_STYLE && !short && !video
+        val style = if (short || (video && motion.style != "video")) IMMERSIVE_STYLE else motion.style
+        val disc = style == "turntable"
+        val floating = style == FLOAT_STYLE || disc
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val poster = motion.style == POSTER_STYLE || short
         val playerHeight = when {
             floating -> minOf((room - 370.dp) * 0.85f, maxWidth - 36.dp).coerceAtLeast(1.dp)
+            style == "video" -> maxWidth / state.videoAspectRatio.coerceAtLeast(1f)
+            style == "ipod" -> maxHeight * 0.34f
             poster -> maxHeight
             else -> maxHeight * 0.59f
         }
         val shade = androidx.compose.ui.graphics.lerp(Color.Black, state.startColor.value, if (floating) 0.42f else 0.22f)
         val inset = if (floating) (maxWidth - playerHeight) / 2 else 0.dp
-        val top = if (floating) WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 54.dp else 0.dp
+        val top = if (style == "video") (room * 0.3f - playerHeight / 2).coerceAtLeast(0.dp) else if (floating) WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 54.dp else 0.dp
         val reveal = Modifier.graphicsLayer { alpha = ((motion.fraction - 0.25f) / 0.75f).coerceIn(0f, 1f) }
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = motion.fraction }
             .background(Brush.verticalGradient(0f to Color.Black, 0.59f to shade, 1f to Color.Black)))
@@ -100,7 +108,7 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
                     translationY = (start.top - top.toPx()) * remaining
                     scaleX = 1f + (start.width / size.width - 1f) * remaining
                     scaleY = 1f + (start.height / size.height - 1f) * remaining
-                    shape = RoundedCornerShape(((if (floating) 26f else 0f) * motion.fraction + 9f * remaining).dp)
+                    shape = if (disc) CircleShape else RoundedCornerShape(((if (floating) 26f else 0f) * motion.fraction + 9f * remaining).dp)
                     clip = true
                 } else {
                     translationY = motion.height * remaining
@@ -108,27 +116,55 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
             },
         ) {
             val pager = state.artworkPagerState
+            val spin = remember { Animatable(0f) }
+            LaunchedEffect(disc, state.controllerState.isPlaying) {
+                while (disc && state.controllerState.isPlaying) {
+                    spin.animateTo(spin.value + 360f, tween(12000, easing = androidx.compose.animation.core.LinearEasing))
+                    withFrameNanos { }
+                    spin.snapTo(spin.value % 360f)
+                }
+            }
             HorizontalPager(
                 state = pager,
                 modifier = Modifier.fillMaxSize(),
                 key = { idx -> "immersive_" + state.artworkQueue.getOrNull(idx)?.videoId.orEmpty() + "_" + idx },
                 userScrollEnabled = state.controllerState.repeatState !is RepeatState.One && state.artworkQueue.size > 1,
             ) { index ->
-                PlayerCoverPage(
-                    state = state,
-                    actions = actions,
-                    page = index,
-                    showVideo = video,
-                    showSubtitle = subtitles,
-                    modifier = Modifier.fillMaxSize().graphicsLayer {
-                        val gap = abs(index - pager.currentPage - pager.currentPageOffsetFraction).coerceAtMost(1f)
-                        alpha = 1f - 0.6f * gap
-                        scaleX = 1f + gap * 0.07f
-                        scaleY = scaleX
-                    },
-                )
+                val direction = if (rtl) -1f else 1f
+                val offset = { (index - pager.currentPage - pager.currentPageOffsetFraction).coerceIn(-1f, 1f) }
+                val wipe = if (video) Modifier else Modifier.heroWipe(direction, offset) { 1f }
+                val cover: @Composable () -> Unit = {
+                    PlayerCoverPage(
+                        state = state,
+                        actions = actions,
+                        page = index,
+                        showVideo = video,
+                        showSubtitle = subtitles,
+                        modifier = Modifier.fillMaxSize().graphicsLayer {
+                            if (!video) {
+                                translationX = direction * offset() * size.width * 0.18f
+                                scaleX = 1f + abs(offset()) * 0.36f
+                                scaleY = scaleX
+                                if (disc) rotationZ = spin.value
+                            }
+                        },
+                    )
+                }
+                if (!video && !floating && style != "video" && state.screenData.canvasData == null) {
+                    CoverFeather(Modifier.fillMaxSize().then(wipe), cover)
+                } else Box(Modifier.fillMaxSize().then(wipe)) { cover() }
             }
-            if (!floating) {
+            if (disc) {
+                Canvas(Modifier.fillMaxSize().clip(CircleShape)) {
+                    repeat(24) {
+                        drawCircle(Color.Black.copy(alpha = 0.24f), size.minDimension * (0.26f + it * 0.01f),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                    }
+                    drawCircle(Color.Black, 10.dp.toPx())
+                    drawCircle(Color.LightGray, 3.dp.toPx())
+                }
+            }
+            if (!floating && style != "video") {
                 Box(Modifier.fillMaxSize().then(reveal).background(Brush.verticalGradient(
                     0f to Color(0x99000000), 0.24f to Color.Transparent,
                     (if (poster) 0.39f else 0.54f) to Color(0x30000000),
@@ -139,34 +175,34 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
         }
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 18.dp)) {
             Row(Modifier.fillMaxWidth().then(reveal), horizontalArrangement = Arrangement.SpaceBetween) {
-                IconButton(onClick = actions.onDismiss) {
+                PhoneAction(onClick = actions.onDismiss) {
                     Icon(SimpIcons.KeyboardArrowDown, stringResource(Res.string.phone_collapse), tint = Color.White)
                 }
                 Spacer(Modifier.weight(1f))
                 if (video) {
-                    IconButton(onClick = { subtitles = !subtitles }) {
+                    PhoneAction(onClick = { subtitles = !subtitles }) {
                         Icon(if (subtitles) SimpIcons.Subtitles else SimpIcons.SubtitlesOff,
                             stringResource(Res.string.phone_subtitles), tint = Color.White)
                     }
-                    IconButton(onClick = actions.onEnterFullscreenVideo) {
+                    PhoneAction(onClick = actions.onEnterFullscreenVideo) {
                         Icon(SimpIcons.Fullscreen, stringResource(Res.string.phone_fullscreen), tint = Color.White)
                     }
                 } else {
-                    IconButton(onClick = actions.onShowComments) {
+                    PhoneAction(onClick = actions.onShowComments) {
                         Icon(SimpIcons.CommentOutline, stringResource(Res.string.comments), tint = Color.White)
                     }
                 }
-                IconButton(onClick = { output = true }) {
+                PhoneAction(onClick = { output = true }) {
                     Icon(SimpIcons.MusicCast, stringResource(Res.string.audio_output), tint = Color.White)
                 }
-                IconButton(onClick = actions.onShowMoreSheet) {
+                PhoneAction(onClick = actions.onShowMoreSheet) {
                     Icon(SimpIcons.MoreVert, stringResource(Res.string.more), tint = Color.White)
                 }
             }
             if (floating) {
                 Spacer(Modifier.height(playerHeight + 22.dp))
             } else {
-                Spacer(Modifier.weight(if (short) 1f else 5f))
+                StyleFace(style, state, actions, Modifier.weight(if (short) 1f else 5f).fillMaxWidth().then(reveal))
             }
             Row(
                 Modifier.fillMaxWidth().background(
@@ -217,33 +253,52 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
             }
             Box(Modifier.fillMaxWidth().then(reveal)) { SeekLine(state, actions) }
             Spacer(Modifier.weight(1f))
-            PhoneTransportRow(state, actions, motion)
+            if (style == "ipod") {
+                Box(Modifier.align(Alignment.CenterHorizontally).size(190.dp).background(Color(0xFF252529), CircleShape).then(reveal)) {
+                    PhoneAction(actions.onShowQueue, Modifier.align(Alignment.TopCenter)) {
+                        Icon(SimpIcons.QueueMusic, stringResource(Res.string.queue), tint = Color.White)
+                    }
+                    Box(Modifier.align(Alignment.Center).size(72.dp).background(Color.Black, CircleShape))
+                    Box(Modifier.align(Alignment.Center)) { PhoneTransportRow(state, actions) }
+                    PhoneAction(actions.onShowFullscreenLyrics, Modifier.align(Alignment.BottomCenter)) {
+                        Icon(SimpIcons.Lyrics, stringResource(Res.string.lyrics), tint = Color.White)
+                    }
+                }
+            } else PhoneTransportRow(state, actions, motion)
             Spacer(Modifier.weight(1f))
             Row(
                 Modifier.fillMaxWidth().then(reveal).padding(bottom = if (short) 8.dp else 0.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 val control = state.controllerState
-                IconButton(modifier = Modifier.glassPress(), onClick = { actions.onUIEvent(UIEvent.Shuffle) }) {
+                PhoneAction(onClick = { actions.onUIEvent(UIEvent.Shuffle) }) {
                     val turn by animateFloatAsState(if (control.isShuffle) 180f else 0f, spring(0.65f, 380f))
                     Icon(SimpIcons.Shuffle, stringResource(Res.string.shuffle),
                         Modifier.graphicsLayer { rotationX = turn },
                         tint = if (control.isShuffle) Color.White else Color.Gray)
                 }
                 if (short) {
-                    IconButton(onClick = actions.onShowFullscreenLyrics) {
+                    PhoneAction(onClick = actions.onShowFullscreenLyrics) {
                         Icon(SimpIcons.Lyrics, stringResource(Res.string.lyrics), tint = Color.White)
                     }
                 }
-                IconButton(onClick = { audio = true }) {
+                PhoneAction(onClick = { audio = true }) {
                     Icon(SimpIcons.GraphicEq, stringResource(Res.string.phone_audio_lab), tint = Color.White)
                 }
                 if (short) {
-                    IconButton(onClick = actions.onShowQueue) {
+                    PhoneAction(onClick = actions.onShowQueue) {
                         Icon(SimpIcons.QueueMusic, stringResource(Res.string.queue), tint = Color.White)
                     }
                 }
-                IconButton(modifier = Modifier.glassPress(), onClick = { actions.onUIEvent(UIEvent.Repeat) }) {
+                val spinRepeat = remember { Animatable(0f) }
+                val repeatScope = rememberCoroutineScope()
+                PhoneAction(onClick = {
+                    actions.onUIEvent(UIEvent.Repeat)
+                    repeatScope.launch {
+                        spinRepeat.animateTo(1f, tween(120))
+                        spinRepeat.animateTo(0f, spring(0.4f, 260f))
+                    }
+                }, modifier = Modifier.graphicsLayer { rotationZ = spinRepeat.value * 28f }) {
                     val one = control.repeatState is RepeatState.One
                     val off = control.repeatState is RepeatState.None
                     AnimatedContent(targetState = one to off, label = "repeat mode") { (single, disabled) ->
@@ -309,14 +364,14 @@ private fun LikeButton(state: NowPlayingContentState, actions: NowPlayingContent
                 drawCircle(Color(0xFFFF7094), 3.dp.toPx() * (1f - t), center + Offset(cos(angle), sin(angle)) * distance)
             }
         }
-        IconButton(onClick = {
+        PhoneAction(onClick = {
             if (!liked) {
                 scope.launch {
                     burst.snapTo(0f)
                     burst.animateTo(1f, tween(620, easing = LinearOutSlowInEasing))
                 }
                 scope.launch {
-                    pulse.animateTo(1.32f, tween(110))
+                    pulse.animateTo(1.32f, tween(110, easing = LinearOutSlowInEasing))
                     pulse.animateTo(1f, spring(0.3f, 360f))
                 }
             }
@@ -364,4 +419,16 @@ internal fun PhoneTransportRow(
             actions.onUIEvent(UIEvent.Next)
         }
     }
+}
+
+@Composable
+internal fun PhoneAction(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val down by source.collectIsPressedAsState()
+    val press by animateFloatAsState(if (down) 0.86f else 1f, spring(0.54f, 720f))
+    Box(
+        modifier.size(48.dp).graphicsLayer { scaleX = press; scaleY = press }
+            .clickable(interactionSource = source, indication = null, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }

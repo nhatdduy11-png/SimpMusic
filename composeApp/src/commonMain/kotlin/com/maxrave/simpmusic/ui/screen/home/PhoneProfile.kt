@@ -27,6 +27,7 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.maxrave.common.QUALITY
 import com.maxrave.domain.manager.DataStoreManager
+import com.maxrave.simpmusic.ui.navigation.graph.LocalDockHeight
 import com.maxrave.simpmusic.ui.component.AudioControls
 import com.maxrave.simpmusic.ui.component.PlayerTools
 import com.maxrave.simpmusic.ui.component.PlayerToolsSheet
@@ -58,7 +59,7 @@ internal fun PhoneProfile(nav: NavController) {
 
     Column(
         Modifier.fillMaxSize().background(Color.Black).statusBarsPadding()
-            .verticalScroll(rememberScrollState()).padding(18.dp),
+            .verticalScroll(rememberScrollState()).padding(bottom = LocalDockHeight.current).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {

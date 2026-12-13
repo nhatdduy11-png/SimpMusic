@@ -89,6 +89,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -213,6 +214,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.dino_mark
 import simpmusic.composeapp.generated.resources.all
 import simpmusic.composeapp.generated.resources.cancel
 import simpmusic.composeapp.generated.resources.chart
@@ -1078,7 +1080,7 @@ fun HomeScreen(
             Row(
                 Modifier.fillMaxWidth()
                     .background(headerColor)
-                    .statusBarsPadding().height(60.dp).padding(horizontal = 18.dp)
+                    .statusBarsPadding().height(60.dp).padding(horizontal = 36.dp)
                     .onGloballyPositioned { topAppBarHeightPx = it.size.height },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1090,10 +1092,10 @@ fun HomeScreen(
                     ) {
                         AnimatedContent(targetState = atTop && params == null, label = "home title") { leading ->
                             if (leading) {
-                                Icon(SimpIcons.PlayArrow, stringResource(Res.string.mood), Modifier.size(36.dp), tint = Color.White)
+                                androidx.compose.foundation.Image(org.jetbrains.compose.resources.painterResource(Res.drawable.dino_mark), stringResource(Res.string.mood), Modifier.size(40.dp))
                             } else {
                                 val title = homeMoods.find { it.second == params }?.first ?: Res.string.home
-                                Text(stringResource(title), color = Color.White, style = typo().headlineMedium)
+                                Text(stringResource(title), color = Color.White, style = typo().headlineLarge, fontSize = 32.sp)
                             }
                         }
                         Icon(SimpIcons.KeyboardArrowDown, stringResource(Res.string.mood), Modifier.size(20.dp), tint = Color.White)
@@ -1310,7 +1312,7 @@ private fun HomeAccountButton(
             signedIn = signedIn,
             thumbnailUrl = thumbnailUrl,
             // The Create pill's height, as Apple sizes an avatar like the glass buttons beside it.
-            size = 44.dp,
+            size = if (LocalPhonePlayer.current != null) 36.dp else 44.dp,
             contentDescription = displayName,
             modifier = Modifier.clickable { menuOpen = true },
         )

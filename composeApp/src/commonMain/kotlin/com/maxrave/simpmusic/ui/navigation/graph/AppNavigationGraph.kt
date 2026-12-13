@@ -22,6 +22,8 @@ import com.maxrave.simpmusic.ui.screen.home.AudioLab
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
@@ -46,6 +48,8 @@ import com.maxrave.simpmusic.ui.screen.library.MixForYouScreen
 import com.maxrave.simpmusic.ui.screen.other.SearchScreen
 import com.maxrave.simpmusic.ui.screen.player.FullscreenPlayer
 
+internal val LocalDockHeight = compositionLocalOf { 0.dp }
+
 internal inline fun <reified T : Any> NavGraphBuilder.screen(
     crossinline content: @Composable (NavBackStackEntry) -> Unit,
 ) {
@@ -53,7 +57,12 @@ internal inline fun <reified T : Any> NavGraphBuilder.screen(
         if (getPlatform() == Platform.Android) {
             // Predictive back scales the destination. Its background must move with it.
             if (LocalPhonePlayer.current != null) {
-                ForceDarkContent { Box(Modifier.fillMaxSize().background(Color.Black)) { content(entry) } }
+                val scrollBehind = T::class == HomeDestination::class || T::class == SearchDestination::class ||
+                    T::class == LibraryDestination::class || T::class == ProfileDestination::class
+                val clearance = if (scrollBehind) 0.dp else LocalDockHeight.current
+                ForceDarkContent {
+                    Box(Modifier.fillMaxSize().background(Color.Black).padding(bottom = clearance)) { content(entry) }
+                }
             } else {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content(entry) }
             }
@@ -80,7 +89,6 @@ fun AppNavigationGraph(
     NavHost(
         navController,
         startDestination = startDestination,
-        modifier = if (phone) Modifier.padding(bottom = innerPadding.calculateBottomPadding()) else Modifier,
         enterTransition = {
             if (phone) fadeIn(tween(230)) + scaleIn(tween(320), initialScale = 0.965f) else fadeIn() + slideInHorizontally { -it }
         },
@@ -114,7 +122,7 @@ fun AppNavigationGraph(
         }
         screen<LibraryDestination> {
             LibraryScreen(
-                innerPadding = pagePadding,
+                innerPadding = innerPadding,
                 navController = navController,
                 onScrolling = onScrolling,
             )

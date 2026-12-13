@@ -1,9 +1,9 @@
 package com.maxrave.simpmusic.ui.screen.player.content
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Spring
+import androidx.compose.ui.zIndex
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -15,11 +15,8 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -38,14 +35,21 @@ import org.jetbrains.compose.resources.stringResource
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.lyrics
 import simpmusic.composeapp.generated.resources.queue
-import kotlin.math.abs
 
 @Composable
 internal fun PlayerPageCards(state: NowPlayingContentState, actions: NowPlayingContentActions, modifier: Modifier) {
-    val pager = rememberPagerState { 2 }
-    val travel = with(LocalDensity.current) { 80.dp.toPx() }
+    val travel = with(LocalDensity.current) { 70.dp.toPx() }
+    var queueFront by remember { mutableStateOf(false) }
     var pull by remember { mutableFloatStateOf(0f) }
-    val offset by animateFloatAsState(pull, spring(0.8f, 640f))
+    val settled = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(queueFront) {
+        settled.animateTo(if (queueFront) 1f else 0f, spring(0.78f, 340f))
+    }
+    val progress = remember(travel) { {
+        val fraction = (pull / travel).coerceIn(0f, 1f)
+        if (queueFront) settled.value * (1f - fraction) else settled.value + (1f - settled.value) * fraction
+    } }
+    val showQueue by remember(progress) { derivedStateOf { progress() >= 0.5f } }
     val current = state.screenData.lyricsData?.lyrics?.lines?.getOrNull(state.currentLyricLineIndex)
     val lyric = remember(current) { current?.words?.stripRichSyncTimestamps()?.takeIf { it.isNotBlank() } }
     val next = if (state.currentOrderIndex >= 0 && state.controllerState.isNextAvailable) {
@@ -53,53 +57,49 @@ internal fun PlayerPageCards(state: NowPlayingContentState, actions: NowPlayingC
     } else null
     val openLyrics by rememberUpdatedState(actions.onShowFullscreenLyrics)
     val openQueue by rememberUpdatedState(actions.onShowQueue)
-    Box(modifier.fillMaxWidth().height(64.dp)) {
-        Box(
-            Modifier.fillMaxWidth(0.94f).align(Alignment.TopCenter).height(34.dp)
-                .background(Color(0xFF29292D), RoundedCornerShape(18.dp)),
-        )
-        HorizontalPager(
-            state = pager,
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(52.dp)
-                .graphicsLayer { translationY = offset }
-                .clip(RoundedCornerShape(18.dp)).background(Color(0xFF202024))
-                .draggable(
-                    orientation = Orientation.Vertical,
-                    state = rememberDraggableState { pull = (pull + it).coerceIn(-travel, 0f) },
-                    onDragStopped = { velocity ->
-                        if (-pull - velocity * 0.14f > travel * 0.38f) {
-                            if (pager.currentPage == 0) openLyrics() else openQueue()
-                        }
-                        pull = 0f
-                    },
-                ),
-        ) { page ->
+    Box(modifier.fillMaxWidth().height(64.dp).draggable(
+        orientation = Orientation.Vertical,
+        state = rememberDraggableState { pull = (pull - it).coerceIn(0f, travel) },
+        onDragStopped = { velocity ->
+            val flip = pull >= travel * 0.35f || -velocity / travel > 1.8f
+            settled.snapTo(progress())
+            pull = 0f
+            if (flip) queueFront = !queueFront
+            else settled.animateTo(if (queueFront) 1f else 0f, spring(0.78f, 340f))
+        },
+    )) {
+        repeat(2) { page ->
             val lyrics = page == 0
+            val front = showQueue != lyrics
             val label = stringResource(if (lyrics) Res.string.lyrics else Res.string.queue)
             val preview = if (lyrics) lyric else next?.title
             Row(
-                Modifier.fillMaxSize().graphicsLayer {
-                    val gap = abs(page - pager.currentPage - pager.currentPageOffsetFraction).coerceAtMost(1f)
-                    alpha = 1f - gap
-                    scaleX = 1f - gap * 0.06f
+                Modifier.fillMaxWidth().height(52.dp).zIndex(if (front) 1f else 0f).graphicsLayer {
+                    val f = if (lyrics) 1f - progress() else progress()
+                    val arc = 4f * f * (1f - f)
+                    translationY = (6f * f - (if (lyrics) 1f else -1f) * 12f * arc).dp.toPx()
+                    scaleX = 0.94f + 0.06f * f
                     scaleY = scaleX
-                }.clickable(onClick = if (lyrics) openLyrics else openQueue).padding(horizontal = 16.dp),
+                    rotationX = arc * if (lyrics) -9f else 9f
+                }.clip(RoundedCornerShape(18.dp)).background(if (front) Color(0xFF202024) else Color(0xFF343439))
+                    .clickable(enabled = front, onClick = if (lyrics) openLyrics else openQueue).padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (!front) return@Row
                 Icon(if (lyrics) SimpIcons.Lyrics else SimpIcons.QueueMusic, label, Modifier.size(20.dp), tint = Color.White)
                 AnimatedContent(
                     targetState = preview ?: label,
                     modifier = Modifier.weight(1f),
                     transitionSpec = {
-                        (slideInVertically(tween(360)) { it } + fadeIn(tween(320))) togetherWith
-                            (slideOutVertically(tween(300)) { -it } + fadeOut(tween(240)))
+                        (slideInVertically(spring(0.86f, Spring.StiffnessLow)) { it } + fadeIn(spring(1f, Spring.StiffnessMediumLow))) togetherWith
+                            (slideOutVertically(spring(0.86f, Spring.StiffnessLow)) { -it } + fadeOut(spring(1f, Spring.StiffnessMediumLow)))
                     },
                     label = "player preview",
                 ) { text ->
                     Text(text, color = Color.White, style = typo().titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                IconButton(onClick = if (lyrics) openQueue else openLyrics) {
+                PhoneAction(onClick = { queueFront = !queueFront }) {
                     Icon(
                         if (lyrics) SimpIcons.QueueMusic else SimpIcons.Lyrics,
                         stringResource(if (lyrics) Res.string.queue else Res.string.lyrics),

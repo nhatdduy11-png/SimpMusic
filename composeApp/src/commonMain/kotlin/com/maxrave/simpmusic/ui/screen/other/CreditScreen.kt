@@ -84,7 +84,7 @@ fun CreditScreen(
 
         // App icon
         Image(
-            painter = painterResource(Res.drawable.app_icon),
+            painter = painterResource(Res.drawable.dino_mark),
             contentDescription = "App Icon",
             modifier =
                 Modifier
@@ -110,7 +110,7 @@ fun CreditScreen(
 
         // Developer - clickable, opens dev blog
         Text(
-            text = stringResource(Res.string.maxrave_dev),
+            text = "FALLENzx",
             style = typo().bodyMedium,
             textDecoration = TextDecoration.Underline,
             modifier =
@@ -123,7 +123,7 @@ fun CreditScreen(
 
         // App description
         Text(
-            text = stringResource(Res.string.credit_app),
+            text = "Dino Music · FALLENzx\nUI · Mochy Music (realidkroo)\n\n" + stringResource(Res.string.credit_app),
             style = typo().bodyMedium,
             modifier =
                 Modifier
@@ -172,7 +172,7 @@ fun CreditScreen(
             // GitHub button
             TextButton(
                 onClick = {
-                    openUrl("https://github.com/maxrave-dev/SimpMusic")
+                    openUrl("https://github.com/nhatdduy11-png/SimpMusic")
                 },
                 modifier =
                     Modifier

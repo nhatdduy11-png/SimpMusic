@@ -171,7 +171,7 @@
     <string name="albums_inArtist">Альбоми</string>
     <string name="singles_inArtist">Сингли</string>
     <string name="fans_might_also_like_inArtist">Фанатам може також сподобатися</string>
-    <string name="crash_log">В SimpMusic стався збій. Вибачте за цю проблему.\nНадішліть журнал збою розробнику</string>
+    <string name="crash_log">В Dino Music стався збій. Вибачте за цю проблему.\nНадішліть журнал збою розробнику</string>
     <string name="crash">Збій</string>
     <string name="send">Відправити</string>
     <string name="mail_subject">Повідомити про збій</string>
@@ -232,7 +232,7 @@
     <string name="save">Зберегти</string>
     <string name="crop_cover">Обрізати обкладинку</string>
     <string name="saved">Збережено</string>
-    <string name="sponsor_block_intro">SponsorBlock — це система краудсорсингу, яка дозволяє пропускати дратівливі фрагменти відео на YouTube.\nДетальніше: https://sponsor.ajay.app/\nУ SimpMusic функція SponsorBlock доступна лише в режимі онлайн</string>
+    <string name="sponsor_block_intro">SponsorBlock — це система краудсорсингу, яка дозволяє пропускати дратівливі фрагменти відео на YouTube.\nДетальніше: https://sponsor.ajay.app/\nУ Dino Music функція SponsorBlock доступна лише в режимі онлайн</string>
     <string name="skip_sponsor_part_of_video">Пропустити частину відео зі спонсором</string>
     <string name="customactivityoncrash_error_activity_error_occurred_explanation">Виникла неочікувана помилка. Вибачте за незручності.</string>
     <string name="customactivityoncrash_error_activity_restart_app">Перезапустити додаток</string>
@@ -273,7 +273,7 @@
     <string name="saved_to_local_playlist">Збережено в локальному плейлисті</string>
     <string name="if_you_want_to_unsync_this_playlist_please_go_to_local_playlist">якщо ви хочете скасувати синхронізацію цього плейлиста, перейдіть до локального плейлиста</string>
     <string name="log_in_to_get_YouTube_playlist">Увійдіть, щоб отримати YouTube плейлист</string>
-    <string name="sync_playlist_warning">SimpMusic автоматично створить плейлист YouTube Music. Ви впевнені?</string>
+    <string name="sync_playlist_warning">Dino Music автоматично створить плейлист YouTube Music. Ви впевнені?</string>
     <string name="syncing">Синхронізація</string>
     <string name="unsync_playlist_warning">"Скасувати синхронізацію цього плейлиста? Цей плейлист не буде видалено з YouTube Music"</string>
     <string name="unsyncing">Cкасування синхронізації</string>
@@ -289,7 +289,7 @@
     <string name="email">Адреса електронної пошти</string>
     <string name="password">Пароль</string>
     <string name="please_enter_your_email_and_password">Будь ласка, введіть адресу електронної пошти та пароль</string>
-    <string name="translation_language_message">Введіть код мови (наприклад: en) (2 літери). Якщо ви хочете встановити ту саму мову, що й у SimpMusic, залиште поле для редагування порожнім.</string>
+    <string name="translation_language_message">Введіть код мови (наприклад: en) (2 літери). Якщо ви хочете встановити ту саму мову, що й у Dino Music, залиште поле для редагування порожнім.</string>
     <string name="invalid_language_code">Невірний код мови</string>
     <string name="lyrics_provider_youtube">Тексти пісень надані YouTube</string>
     <string name="lyrics_provider_betterlyrics">Текст пісні надано BetterLyrics</string>
@@ -391,7 +391,7 @@
     <string name="reverb_help_predelay_meaning">Попередня затримка — це пауза перед початком реверберації. Більш тривала пауза дозволяє зберегти чіткість «сухого» звуку та створює враження, ніби стіни віддаляються.</string>
     <string name="reverb_help_damping_meaning">Демпфірування — це момент, коли звук у кінці починає втрачати високі частоти. У міру затухання звук стає ще темнішим, так само, як повітря та м’які поверхні поглинають високі частоти.</string>
     <string name="reverb_help_mix">«Mix» — це частка сигналу з ефектами: повзунок визначає, яку частину звуку ви чуєте на тлі «сухого» сигналу; налаштування однакові як на Android, так і на настільних комп’ютерах.</string>
-    <string name="sync_follow_to_youtube_description">Підписка на виконавця в SimpMusic також означає підписку на його канал у вашому акаунті YouTube</string>
+    <string name="sync_follow_to_youtube_description">Підписка на виконавця в Dino Music також означає підписку на його канал у вашому акаунті YouTube</string>
     <string name="sync_follow_failed">Не вдалося оновити вашу підписку на YouTube</string>
     <string name="subscribed_on_youtube">Підписано на YouTube</string>
     <string name="unsubscribed_on_youtube">Відписано на YouTube</string>
@@ -412,7 +412,7 @@
     <string name="enable_spotify_lyrics">Увімкнути Spotify Lyrics</string>
     <string name="spotify_lyrícs_info">Більше текстів пісень без перекладу</string>
     <string name="enable_canvas">Увімкнути Canvas</string>
-    <string name="canvas_info">Показувати Spotify Canvas у SimpMusic</string>
+    <string name="canvas_info">Показувати Spotify Canvas у Dino Music</string>
     <string name="enable_animated_artwork">Анімовані ілюстрації</string>
     <string name="animated_artwork_info">Відтворюйте анімовану обкладинку альбому замість Canvas. Реєстрація не потрібна. Альбоми без анімованої обкладинки відображаються зі статичною обкладинкою.</string>
     <string name="spotify_lyrics_provider">Тексти пісень надані Spotify</string>
@@ -493,7 +493,7 @@
     <string name="loading">Завантаження</string>
     <string name="updating">Оновлення</string>
     <string name="go_to_log_in_page">Перейти на сторінку входу</string>
-    <string name="log_in_warning">YouTube Music тепер вимагає входу для потокової передачі музики, Piped Instance іноді теж не працює. Вам слід увійти на YouTube, щоб отримати кращий досвід роботи з SimpMusic.</string>
+    <string name="log_in_warning">YouTube Music тепер вимагає входу для потокової передачі музики, Piped Instance іноді теж не працює. Вам слід увійти на YouTube, щоб отримати кращий досвід роботи з Dino Music.</string>
     <string name="spotify_canvas_cache">Кеш Spotify Canvas</string>
     <string name="clear_canvas_cache">Очистити кеш Canvas</string>
     <string name="listening_history">Історія прослуховування</string>
@@ -778,7 +778,7 @@
     <string name="downvote">Невподобати</string>
     <string name="vote_submitted">Дякуємо, що проголосували за цей текст!</string>
     <string name="vote_error">Не вдалося надіслати</string>
-    <string name="open_app">Відкрити SimpMusic</string>
+    <string name="open_app">Відкрити Dino Music</string>
     <string name="close_miniplayer">Закрити міні-плеєр</string>
     <string name="open_miniplayer">Відкрити міні-плеєр</string>
     <string name="quit_app">Вийти</string>
@@ -876,13 +876,13 @@
     <string name="lt_room_code_incomplete">Введіть код кімнати: %1$d символів, літери й цифри</string>
     <string name="lt_show_qr">Показати QR-код</string>
     <string name="lt_qr_title">Скануйте, щоб приєднатися</string>
-    <string name="lt_qr_desc">Відскануйте його в SimpMusic або камерою телефона, на якому встановлено SimpMusic. Усі мають бути на одному сервері.</string>
+    <string name="lt_qr_desc">Відскануйте його в Dino Music або камерою телефона, на якому встановлено Dino Music. Усі мають бути на одному сервері.</string>
     <string name="lt_scan_qr">Сканувати QR-код</string>
     <string name="lt_scan_qr_image">Зчитати QR-код із зображення</string>
     <string name="lt_scan_hint">Наведіть камеру на QR-код кімнати</string>
     <string name="lt_scan_not_a_room">Цей QR-код не веде до кімнати «Слухайте разом»</string>
     <string name="lt_scan_unreadable">На зображенні не знайдено QR-коду «Слухайте разом»</string>
-    <string name="lt_scan_camera_needed">SimpMusic використовує камеру лише для сканування QR-коду кімнати.</string>
+    <string name="lt_scan_camera_needed">Dino Music використовує камеру лише для сканування QR-коду кімнати.</string>
     <string name="lt_scan_camera_blocked">Доступ до камери для SimpMusic вимкнено. Увімкніть його в налаштуваннях, щоб відсканувати код.</string>
     <string name="lt_already_in_room">Вийдіть із цієї кімнати, перш ніж приєднатися до іншої</string>
     <string name="share_lyrics">Поділитися текстом пісні</string>

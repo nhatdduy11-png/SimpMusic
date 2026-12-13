@@ -10,10 +10,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import com.maxrave.simpmusic.ui.component.rememberGlassInteraction
 
 internal val GlassSecondary = Color(0xFFF0F3F8)
 internal val GlassAccent = Color(0xFFC6EDFF)
@@ -49,10 +46,5 @@ internal fun Modifier.smokedGlass(
 /** Observe presses without taking gestures away from the controls or the draggable track. */
 @Composable
 internal fun Modifier.glassPress(): Modifier {
-    val interaction = rememberGlassInteraction()
-    return graphicsLayer {
-        val scale = 1f - 0.025f * interaction.pressProgress
-        scaleX = scale
-        scaleY = scale
-    }.pointerInput(interaction) { interaction.detectPress(this) }
+    return press3D()
 }

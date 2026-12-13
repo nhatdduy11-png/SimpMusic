@@ -1,14 +1,14 @@
 package com.maxrave.simpmusic.ui.component
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.ui.graphics.graphicsLayer
 import com.maxrave.simpmusic.ui.theme.glassPress
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
@@ -56,14 +56,16 @@ fun Chip(
     compact: Boolean = false,
     onClick: () -> Unit,
 ) {
-    if (LocalPhonePlayer.current != null && (backdrop != null || compact)) {
-        val scale by animateFloatAsState(if (isSelected) 1f else 0.95f, spring(0.58f, 460f))
-        ChipBody(
-            modifier = Modifier.glassPress().graphicsLayer { scaleX = scale; scaleY = scale },
-            text = text, selected = isSelected, containerColor = Color(0xFF19191C),
-            labelColor = Color.LightGray, borderColor = Color.Transparent,
-            compact = true, onClick = onClick,
-        )
+    if (LocalPhonePlayer.current != null) {
+        val fill by animateColorAsState(if (isSelected) Color(0xFF3D3D42) else Color(0xFF232325))
+        Box(
+            Modifier.glassPress().clip(CircleShape).background(fill)
+                .selectable(isSelected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick)
+                .height(38.dp).padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text, color = if (isSelected) Color.White else Color.LightGray, fontSize = scaledSp(14), maxLines = 1)
+        }
         return
     }
     val glassOn = LocalLiquidGlassEnabled.current

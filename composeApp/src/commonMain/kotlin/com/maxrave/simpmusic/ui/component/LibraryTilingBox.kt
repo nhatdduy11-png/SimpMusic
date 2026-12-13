@@ -119,7 +119,7 @@ fun LibraryTilingBox(
         ) { open(LibraryDynamicPlaylistType.Downloaded) }
     }
     Column(
-        modifier = Modifier.fillMaxWidth().padding(10.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = if (phone) 24.dp else 10.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         val favorite = overview?.favorite
@@ -278,7 +278,7 @@ private fun CollectionCard(
  * sleeve; null (not loaded yet) draws nothing, so a library that has items never flashes as empty.
  */
 @Composable
-private fun SleeveFan(
+internal fun SleeveFan(
     thumbnails: List<String>?,
     slots: Int,
     sleeve: Dp,

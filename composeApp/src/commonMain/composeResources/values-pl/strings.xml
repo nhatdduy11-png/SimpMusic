@@ -171,7 +171,7 @@
     <string name="albums_inArtist">Albumy</string>
     <string name="singles_inArtist">Single</string>
     <string name="fans_might_also_like_inArtist">Fanom może się również podobać</string>
-    <string name="crash_log">SimpMusic uległ awarii. Przepraszamy za ten problem.\nWyślij dziennik awarii do dewelopera</string>
+    <string name="crash_log">Dino Music uległ awarii. Przepraszamy za ten problem.\nWyślij dziennik awarii do dewelopera</string>
     <string name="crash">Awaria</string>
     <string name="send">Wyślij</string>
     <string name="mail_subject">Zgłoś awarię</string>
@@ -232,7 +232,7 @@
     <string name="save">Zapisz</string>
     <string name="crop_cover">Przytnij okładkę</string>
     <string name="saved">Zapisano</string>
-    <string name="sponsor_block_intro">SponsorBlock to społecznie rozwijany system pomijania irytujących fragmentów filmów w serwisie YouTube.\nWięcej informacji: https://sponsor.ajay.app/\nW SimpMusic funkcja SponsorBlock jest dostępna tylko wtedy, gdy urządzenie jest w trybie online</string>
+    <string name="sponsor_block_intro">SponsorBlock to społecznie rozwijany system pomijania irytujących fragmentów filmów w serwisie YouTube.\nWięcej informacji: https://sponsor.ajay.app/\nW Dino Music funkcja SponsorBlock jest dostępna tylko wtedy, gdy urządzenie jest w trybie online</string>
     <string name="skip_sponsor_part_of_video">Pomiń część filmu sponsora</string>
     <string name="customactivityoncrash_error_activity_error_occurred_explanation">Wystąpił nieoczekiwany błąd. Przepraszamy za niedogodności.</string>
     <string name="customactivityoncrash_error_activity_restart_app">Zrestartuj aplikację</string>
@@ -273,7 +273,7 @@
     <string name="saved_to_local_playlist">Zapisz do lokalnej playlisty</string>
     <string name="if_you_want_to_unsync_this_playlist_please_go_to_local_playlist">jeśli chcesz odsynchronizować tę playlistę, przejdź do lokalnej playlisty</string>
     <string name="log_in_to_get_YouTube_playlist">Zaloguj się, aby pobrać playlistę YouTube</string>
-    <string name="sync_playlist_warning">SimpMusic automatycznie utworzy listę odtwarzania muzyki YouTube. Jesteś pewny?</string>
+    <string name="sync_playlist_warning">Dino Music automatycznie utworzy listę odtwarzania muzyki YouTube. Jesteś pewny?</string>
     <string name="syncing">Synchronizuję</string>
     <string name="unsync_playlist_warning">"Odsynchronizować tą playlistę? Ta playlista nie zostanie usunięta z YouTube Music "</string>
     <string name="unsyncing">Odsynchronizowanie</string>
@@ -289,7 +289,7 @@
     <string name="email">E-mail</string>
     <string name="password">Hasło</string>
     <string name="please_enter_your_email_and_password">Wprowadź swój e-mail i hasło</string>
-    <string name="translation_language_message">Wpisz kod języka (Eg: en) (2 litery). Jeśli chcesz ustawić ten sam język SimpMusic, proszę ustawić pole edycji puste.</string>
+    <string name="translation_language_message">Wpisz kod języka (Eg: en) (2 litery). Jeśli chcesz ustawić ten sam język Dino Music, proszę ustawić pole edycji puste.</string>
     <string name="invalid_language_code">Niepoprawny kod języka</string>
     <string name="lyrics_provider_youtube">Teksty piosenek dostarczone przez YouTube</string>
     <string name="lyrics_provider_betterlyrics">Tekst dostarczony przez BetterLyrics</string>
@@ -391,7 +391,7 @@
     <string name="reverb_help_predelay_meaning">Wcześniejsze opóźnienie to cisza przed rozpoczęciem cofania. Dłuższa przerwa utrzymuje suchy dźwięk i odpycha ściany.</string>
     <string name="reverb_help_damping_meaning">Tłumienie to miejsce, gdzie ogon zaczyna tracić trojenie. Ściemnia się dalej, gdy się rozpada, jak powietrze i miękkie powierzchnie pochłaniają wysokie.</string>
     <string name="reverb_help_mix">Mix jest mokrym udziałem: suwak ustawia, ile pomieszczenia słyszysz przeciwko sygnałowi suchemu, identycznie na Androidzie i na komputerze.</string>
-    <string name="sync_follow_to_youtube_description">Obserwowanie artysty w SimpMusic również subskrybuje swój kanał na Twoim koncie YouTube</string>
+    <string name="sync_follow_to_youtube_description">Obserwowanie artysty w Dino Music również subskrybuje swój kanał na Twoim koncie YouTube</string>
     <string name="sync_follow_failed">Nie można zaktualizować Twojej subskrypcji YouTube</string>
     <string name="subscribed_on_youtube">Subskrybowane na YouTube</string>
     <string name="unsubscribed_on_youtube">Odsubskrybowane na YouTube</string>
@@ -412,7 +412,7 @@
     <string name="enable_spotify_lyrics">Włącz teksty piosenek Spotify</string>
     <string name="spotify_lyrícs_info">Więcej tekstu bez tłumaczenia</string>
     <string name="enable_canvas">Włącz Canvas</string>
-    <string name="canvas_info">Pokaż Spotify Canvas w SimpMusic</string>
+    <string name="canvas_info">Pokaż Spotify Canvas w Dino Music</string>
     <string name="enable_animated_artwork">Animowana grafika</string>
     <string name="animated_artwork_info">Zagraj animowaną okładkę albumu zamiast canvasów. Żadne konto nie jest wymagane. Albumy bez jednej okładki nie zachowują jeszcze okładki.</string>
     <string name="spotify_lyrics_provider">Tekst piosenki dostarczony przez Spotify</string>
@@ -493,7 +493,7 @@
     <string name="loading">Ładowanie</string>
     <string name="updating">Aktualizowanie</string>
     <string name="go_to_log_in_page">Przejdź do strony logowania</string>
-    <string name="log_in_warning">YouTube Music wymaga teraz zalogowania się do strumieniowania muzyki. Instancja Piped może również przestać działać. Należy zalogować się do YouTube, aby uzyskać lepsze doświadczenia z SimpMusic.</string>
+    <string name="log_in_warning">YouTube Music wymaga teraz zalogowania się do strumieniowania muzyki. Instancja Piped może również przestać działać. Należy zalogować się do YouTube, aby uzyskać lepsze doświadczenia z Dino Music.</string>
     <string name="spotify_canvas_cache">Pamięć podręczna Spotify Canvas</string>
     <string name="clear_canvas_cache">Wyczyść pamięć podręczną Canvas</string>
     <string name="listening_history">Historia odtwarzania</string>
@@ -778,7 +778,7 @@
     <string name="downvote">Głos przeciw</string>
     <string name="vote_submitted">Dziękujemy za głosowanie nad tym tekstem!</string>
     <string name="vote_error">Przesyłanie nie powiodło się</string>
-    <string name="open_app">Otwórz SimpMusic</string>
+    <string name="open_app">Otwórz Dino Music</string>
     <string name="close_miniplayer">Zamknij mini odtwarzacz</string>
     <string name="open_miniplayer">Otwórz mini odtwarzacz</string>
     <string name="quit_app">Zamknij aplikację</string>
@@ -876,13 +876,13 @@
     <string name="lt_room_code_incomplete">Wpisz kod pokoju: %1$d liter i cyfr</string>
     <string name="lt_show_qr">Pokaż kod QR</string>
     <string name="lt_qr_title">Zeskanuj, aby dołączyć</string>
-    <string name="lt_qr_desc">Zeskanuj go w SimpMusic albo aparatem telefonu, na którym jest zainstalowane SimpMusic. Wszyscy muszą być na tym samym serwerze.</string>
+    <string name="lt_qr_desc">Zeskanuj go w Dino Music albo aparatem telefonu, na którym jest zainstalowane Dino Music. Wszyscy muszą być na tym samym serwerze.</string>
     <string name="lt_scan_qr">Skanuj kod QR</string>
     <string name="lt_scan_qr_image">Odczytaj kod QR z obrazu</string>
     <string name="lt_scan_hint">Skieruj aparat na kod QR pokoju</string>
     <string name="lt_scan_not_a_room">Ten kod QR nie prowadzi do pokoju Słuchajcie razem</string>
     <string name="lt_scan_unreadable">Na tym obrazie nie znaleziono kodu QR Słuchajcie razem</string>
-    <string name="lt_scan_camera_needed">SimpMusic używa aparatu tylko do zeskanowania kodu QR pokoju.</string>
+    <string name="lt_scan_camera_needed">Dino Music używa aparatu tylko do zeskanowania kodu QR pokoju.</string>
     <string name="lt_scan_camera_blocked">Dostęp do aparatu dla SimpMusic jest wyłączony. Włącz go w Ustawieniach, aby zeskanować kod.</string>
     <string name="lt_already_in_room">Opuść ten pokój, zanim dołączysz do innego</string>
     <string name="share_lyrics">Udostępnij tekst</string>

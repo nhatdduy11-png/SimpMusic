@@ -125,6 +125,7 @@ import com.maxrave.simpmusic.extension.toAppDeepLinkOrNull
 import com.maxrave.simpmusic.ui.component.ArtistFullWidthItems
 import com.maxrave.simpmusic.ui.component.Chip
 import com.maxrave.simpmusic.ui.component.EndOfPage
+import com.maxrave.simpmusic.ui.navigation.graph.LocalDockHeight
 import com.maxrave.simpmusic.ui.component.NowPlayingBottomSheet
 import com.maxrave.simpmusic.ui.component.PlaylistFullWidthItems
 import com.maxrave.simpmusic.ui.component.ShimmerSearchItem
@@ -662,12 +663,12 @@ fun SearchScreen(
                         val moodGridColumns =
                             ((minOf(maxWidth, 1100.dp) - 32.dp + 12.dp) / (160.dp + 12.dp)).toInt().coerceIn(2, 4)
                         LazyVerticalGrid(
-                            columns = GridCells.Fixed(moodGridColumns),
+                            columns = GridCells.Fixed(if (phone) 2 else moodGridColumns),
                             modifier =
                                 Modifier
                                     .fillMaxHeight()
                                     .widthIn(max = 1100.dp)
-                                    .padding(horizontal = 16.dp),
+                                    .padding(horizontal = if (phone) 24.dp else 16.dp),
                             state = moodGridState,
                             contentPadding = PaddingValues(top = searchBarHeight),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -709,15 +710,17 @@ fun SearchScreen(
                                 // so its own heading would just be a second title in a row.
                                 if (phone || index > 0) {
                                     item(span = { GridItemSpan(maxLineSpan) }) {
-                                        Text(
-                                            // Section titles come from YouTube already localised,
-                                            // so there is no string resource to pick here.
-                                            text = section.title,
-                                            style = typo().titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onBackground,
-                                            modifier = Modifier.padding(top = 8.dp),
-                                        )
+                                        Column(Modifier.padding(top = if (phone) 20.dp else 8.dp)) {
+                                            Text(
+                                                text = section.title,
+                                                style = if (phone) typo().headlineMedium else typo().titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onBackground,
+                                            )
+                                            if (phone) androidx.compose.material3.HorizontalDivider(
+                                                Modifier.padding(top = 12.dp, bottom = 6.dp), color = Color(0xFF292929),
+                                            )
+                                        }
                                     }
                                 }
                                 // Key must include the section: every section lives in this ONE
@@ -733,6 +736,7 @@ fun SearchScreen(
                                     MoodCategoryCard(
                                         title = item.title,
                                         artworkUrl = moodArtwork[item.params],
+                                        featured = index == 0,
                                     ) {
                                         navController.navigate(MoodDestination(item.params))
                                     }
@@ -985,7 +989,7 @@ fun SearchScreen(
                                                             }
                                                         }
                                                         // Space at bottom to account for bottom navigation and mini player
-                                                        if (!phone) item { Spacer(modifier = Modifier.height(150.dp)) }
+                                                        item { Spacer(modifier = Modifier.height(if (phone) LocalDockHeight.current else 150.dp)) }
                                                     }
                                                     VerticalScrollBar(
                                                         scrollState = resultsState,
@@ -1108,11 +1112,7 @@ fun SearchScreen(
             )
         }
         AnimatedVisibility(visible = phone && !isFocused && searchText.isEmpty() && !selectionState.isActive) {
-            Text(
-                stringResource(Res.string.search), style = typo().headlineLarge,
-                color = Color.White, fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = 18.dp, bottom = 6.dp),
-            )
+            com.maxrave.simpmusic.ui.component.PhoneTitle(stringResource(Res.string.search), navController)
         }
         // Search Bar with Animated Placeholder
         SearchBar(
@@ -1239,7 +1239,7 @@ fun SearchScreen(
                     .focusRequester(focusRequester)
                     .onFocusChanged {
                         isFocused = it.isFocused
-                    }.padding(horizontal = 16.dp),
+                    }.padding(horizontal = if (phone) 24.dp else 16.dp),
             shape = if (phone) CircleShape else RoundedCornerShape(8.dp),
             // See the note on SongSelectionTopAppBar above — the Column owns the status-bar inset.
             windowInsets = WindowInsets(0),

@@ -165,7 +165,7 @@
     <string name="albums_inArtist">アルバム</string>
     <string name="singles_inArtist">シングル</string>
     <string name="fans_might_also_like_inArtist">他の人はこんな音楽も聞いています</string>
-    <string name="crash_log">SimpMusic がクラッシュしました。申し訳ありません。\n開発者にクラッシュログを送信してください。</string>
+    <string name="crash_log">Dino Music がクラッシュしました。申し訳ありません。\n開発者にクラッシュログを送信してください。</string>
     <string name="crash">クラッシュ</string>
     <string name="send">送信</string>
     <string name="mail_subject">クラッシュを報告</string>
@@ -226,7 +226,7 @@
     <string name="save">保存</string>
     <string name="crop_cover">カバー画像をトリミング</string>
     <string name="saved">保存しました</string>
-    <string name="sponsor_block_intro">SponsorBlock は、YouTube 動画の余分なシーンをスキップするための、クラウドソースのシステムです。\n詳細: https://sponsor.ajay.app/\nSimpMusic では、SponsorBlock は端末がネットに接続中の場合にのみ利用できます。</string>
+    <string name="sponsor_block_intro">SponsorBlock は、YouTube 動画の余分なシーンをスキップするための、クラウドソースのシステムです。\n詳細: https://sponsor.ajay.app/\nDino Music では、SponsorBlock は端末がネットに接続中の場合にのみ利用できます。</string>
     <string name="skip_sponsor_part_of_video">動画の協賛シーンなどをスキップします</string>
     <string name="customactivityoncrash_error_activity_error_occurred_explanation">予期しないエラーが発生しました。ご迷惑をおかけして申し訳ありません。</string>
     <string name="customactivityoncrash_error_activity_restart_app">アプリを再起動</string>
@@ -267,7 +267,7 @@
     <string name="saved_to_local_playlist">端末内の再生リストに保存しました</string>
     <string name="if_you_want_to_unsync_this_playlist_please_go_to_local_playlist">この再生リストの同期を解除したい場合、端末内の再生リストに移動してください</string>
     <string name="log_in_to_get_YouTube_playlist">ログインしてYouTubeの再生リストを取得</string>
-    <string name="sync_playlist_warning">SimpMusic は YouTube ミュージックの再生リストを自動で作成します。よろしいですか？</string>
+    <string name="sync_playlist_warning">Dino Music は YouTube ミュージックの再生リストを自動で作成します。よろしいですか？</string>
     <string name="syncing">同期中</string>
     <string name="unsync_playlist_warning">"この再生リストの同期を解除しますか？この再生リストはYouTubeミュージックから削除されません "</string>
     <string name="unsyncing">同期を解除中</string>
@@ -283,7 +283,7 @@
     <string name="email">メールアドレス</string>
     <string name="password">パスワード</string>
     <string name="please_enter_your_email_and_password">メールアドレスとパスワードを入力してください。</string>
-    <string name="translation_language_message">言語コードを入力してください (2文字、例: en)。SimpMusic の言語と同じに設定にするには、編集欄を空にしてください。</string>
+    <string name="translation_language_message">言語コードを入力してください (2文字、例: en)。Dino Music の言語と同じに設定にするには、編集欄を空にしてください。</string>
     <string name="invalid_language_code">無効な言語コードです</string>
     <string name="lyrics_provider_youtube">歌詞の提供元 YouTube</string>
     <string name="lyrics_provider_betterlyrics">BetterLyricsが提供する歌詞</string>
@@ -382,7 +382,7 @@
     <string name="reverb_help_predelay_meaning">プリディレイは、リバーブが始まるまでの無音時間です。ギャップが長いほど、元の音がクリアに聞こえ、壁がさらに遠くに感じられます。</string>
     <string name="reverb_help_damping_meaning">ダンピングは、残響の余韻から高音域が失われ始めるポイントです。減衰するにつれてさらに暗い響きになり、空気や柔らかい表面が高音を吸収するのと同じような効果があります。</string>
     <string name="reverb_help_mix">ミックスはウェット音の割合です。このスライダーで、ドライ音に対してどれだけルームの響きを加えるかを設定します。Androidとデスクトップで同じ動作をします。</string>
-    <string name="sync_follow_to_youtube_description">SimpMusicのアーティストをフォローすると、自分のYouTubeアカウントでチャンネルを登録することができます</string>
+    <string name="sync_follow_to_youtube_description">Dino Musicのアーティストをフォローすると、自分のYouTubeアカウントでチャンネルを登録することができます</string>
     <string name="sync_follow_failed">YouTubeのサブスクリプションを更新できませんでした</string>
     <string name="subscribed_on_youtube">YouTubeで登録済み</string>
     <string name="unsubscribed_on_youtube">YouTubeで登録解除済み</string>
@@ -403,7 +403,7 @@
     <string name="enable_spotify_lyrics">Spotifyの歌詞を有効化</string>
     <string name="spotify_lyrícs_info">翻訳機能なしで歌詞を表示</string>
     <string name="enable_canvas">Canvasを有効にする</string>
-    <string name="canvas_info">SpotifyのCanvasをSimpMusicで表示</string>
+    <string name="canvas_info">SpotifyのCanvasをDino Musicで表示</string>
     <string name="enable_animated_artwork">アニメーションアートワーク</string>
     <string name="animated_artwork_info">Canvasの代わりにアルバムのアニメーションカバーを再生します。アカウントは必要ありません。アルバムを持たない状態でもアルバムを保持できます。</string>
     <string name="spotify_lyrics_provider">歌詞の提供元 Spotify</string>
@@ -484,7 +484,7 @@
     <string name="loading">読み込み中</string>
     <string name="updating">更新中</string>
     <string name="go_to_log_in_page">ログインページに移動</string>
-    <string name="log_in_warning">YouTube Music は現在、音楽をストリーミングするためにログインが必要です。また、Pipedインスタンスは頻繁に動作しないことがあります。SimpMusicをより良い体験にするために、YouTubeにログインすることをお勧めします。</string>
+    <string name="log_in_warning">YouTube Music は現在、音楽をストリーミングするためにログインが必要です。また、Pipedインスタンスは頻繁に動作しないことがあります。Dino Musicをより良い体験にするために、YouTubeにログインすることをお勧めします。</string>
     <string name="spotify_canvas_cache">Spotify Canvas キャッシュ</string>
     <string name="clear_canvas_cache">Canvas のキャッシュを消去</string>
     <string name="listening_history">再生履歴</string>
@@ -769,7 +769,7 @@
     <string name="downvote">反対票</string>
     <string name="vote_submitted">この歌詞に投票していただきありがとうございます！</string>
     <string name="vote_error">送信に失敗しました</string>
-    <string name="open_app">SimpMusicを開く</string>
+    <string name="open_app">Dino Musicを開く</string>
     <string name="close_miniplayer">ミニプレーヤーを閉じる</string>
     <string name="open_miniplayer">ミニプレイヤーを開く</string>
     <string name="quit_app">アプリを終了</string>
@@ -867,13 +867,13 @@
     <string name="lt_room_code_incomplete">ルームコードを入力してください（英字と数字を合わせて%1$d文字）</string>
     <string name="lt_show_qr">QRコードを表示</string>
     <string name="lt_qr_title">スキャンして参加</string>
-    <string name="lt_qr_desc">SimpMusic、またはSimpMusicがインストールされている場合は、携帯電話のカメラアプリでスキャンしてください。誰もが同じサーバーにいる必要があります。</string>
+    <string name="lt_qr_desc">Dino Music、またはDino Musicがインストールされている場合は、携帯電話のカメラアプリでスキャンしてください。誰もが同じサーバーにいる必要があります。</string>
     <string name="lt_scan_qr">QR コードをスキャン</string>
     <string name="lt_scan_qr_image">画像から QR コードを読み込みます</string>
     <string name="lt_scan_hint">部屋のQRコードにカメラを向けてください</string>
     <string name="lt_scan_not_a_room">そのQRコードは一緒に聞く部屋ではありません</string>
     <string name="lt_scan_unreadable">その画像には一緒に聞くQRコードが見つかりません</string>
-    <string name="lt_scan_camera_needed">SimpMusicはカメラを使用して、コンピュータに表示されているコードをスキャンします。</string>
+    <string name="lt_scan_camera_needed">Dino Musicはカメラを使用して、コンピュータに表示されているコードをスキャンします。</string>
     <string name="lt_scan_camera_blocked">カメラへのアクセスが無効になっています。コードをスキャンするには、設定でオンにしてください。</string>
     <string name="lt_already_in_room">別の部屋に参加する前にこの部屋を出てください</string>
     <string name="share_lyrics">歌詞を共有</string>

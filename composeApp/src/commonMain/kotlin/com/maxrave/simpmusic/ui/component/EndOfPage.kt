@@ -13,6 +13,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.maxrave.domain.extension.now
 import com.maxrave.simpmusic.ui.theme.typo
+import com.maxrave.simpmusic.ui.navigation.graph.LocalDockHeight
 import com.maxrave.simpmusic.utils.VersionManager
 import org.jetbrains.compose.resources.stringResource
 import simpmusic.composeapp.generated.resources.Res
@@ -25,7 +26,7 @@ fun EndOfPage(withoutCredit: Boolean = false) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(if (LocalPhonePlayer.current != null) 100.dp else 280.dp),
+                .height(if (LocalPhonePlayer.current != null) LocalDockHeight.current + 72.dp else 280.dp),
         contentAlignment = Alignment.TopCenter,
     ) {
         if (!withoutCredit) {
@@ -34,7 +35,7 @@ fun EndOfPage(withoutCredit: Boolean = false) {
                     stringResource(
                         Res.string.version_format,
                         VersionManager.getVersionName(),
-                    ) + "\nmaxrave-dev",
+                    ) + "\nFALLENzx",
                 style = typo().bodySmall,
                 textAlign = TextAlign.Center,
                 modifier =

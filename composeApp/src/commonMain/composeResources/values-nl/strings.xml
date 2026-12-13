@@ -167,7 +167,7 @@
     <string name="albums_inArtist">Albums</string>
     <string name="singles_inArtist">Singles</string>
     <string name="fans_might_also_like_inArtist">Je bent misschien ook geïnteresseerd in</string>
-    <string name="crash_log">SimpMusic is gecrasht, excuses!\nStuur foutlog naar ontwikkelaar</string>
+    <string name="crash_log">Dino Music is gecrasht, excuses!\nStuur foutlog naar ontwikkelaar</string>
     <string name="crash">Crash</string>
     <string name="send">Verstuur</string>
     <string name="mail_subject">Rapporteer crash</string>
@@ -228,7 +228,7 @@
     <string name="save">Opslaan</string>
     <string name="crop_cover">Hoes bijsnijden</string>
     <string name="saved">Opgeslagen</string>
-    <string name="sponsor_block_intro">SponsorBlock is een crowdsourced systeem om vervelende delen van YouTube-video's over te slaan.\nMeer informatie: https://sponsor.ajay.app/\nIn SimpMusic is SponsorBlock alleen beschikbaar als het apparaat online is</string>
+    <string name="sponsor_block_intro">SponsorBlock is een crowdsourced systeem om vervelende delen van YouTube-video's over te slaan.\nMeer informatie: https://sponsor.ajay.app/\nIn Dino Music is SponsorBlock alleen beschikbaar als het apparaat online is</string>
     <string name="skip_sponsor_part_of_video">Gesponsord deel van video overslaan</string>
     <string name="customactivityoncrash_error_activity_error_occurred_explanation">Er is een onverwachte fout opgetreden. Sorry voor het ongemak.</string>
     <string name="customactivityoncrash_error_activity_restart_app">App opnieuw starten</string>
@@ -269,7 +269,7 @@
     <string name="saved_to_local_playlist">Opgeslagen in lokale afspeellijst</string>
     <string name="if_you_want_to_unsync_this_playlist_please_go_to_local_playlist">als je deze afspeellijst wilt de-synchroniseren, ga dan naar de lokale afspeellijst</string>
     <string name="log_in_to_get_YouTube_playlist">Log in om YouTube afspeellijsten op te halen</string>
-    <string name="sync_playlist_warning">SimpMusic maakt automatisch een YouTube-afspeellijst aan. Weet je het zeker?</string>
+    <string name="sync_playlist_warning">Dino Music maakt automatisch een YouTube-afspeellijst aan. Weet je het zeker?</string>
     <string name="syncing">Synchroniseren</string>
     <string name="unsync_playlist_warning">"Deze afspeellijst de-synchroniseren? Deze afspeellijst zal niet verwijderd worden van YouTube Muziek "</string>
     <string name="unsyncing">Synchronisatie opheffen</string>
@@ -285,7 +285,7 @@
     <string name="email">E-mail</string>
     <string name="password">Wachtwoord</string>
     <string name="please_enter_your_email_and_password">Voer je e-mailadres en wachtwoord in</string>
-    <string name="translation_language_message">Typ de taalcode (bijv. en) (2 letters). Laat het vak leeg om dezelfde taal als SimpMusic te gebruiken.</string>
+    <string name="translation_language_message">Typ de taalcode (bijv. en) (2 letters). Laat het vak leeg om dezelfde taal als Dino Music te gebruiken.</string>
     <string name="invalid_language_code">Ongeldige taalcode</string>
     <string name="lyrics_provider_youtube">Songteksten van YouTube</string>
     <string name="lyrics_provider_betterlyrics">Songteksten van BetterLyrics</string>
@@ -385,7 +385,7 @@
     <string name="reverb_help_predelay_meaning">Voorvertraging is de stilte voordat de galm begint. Een langere pauze houdt het droge geluid helder en duwt de muren verder weg.</string>
     <string name="reverb_help_damping_meaning">Demping is waar de staart hoge tonen begint te verliezen. Hij wordt donkerder naarmate hij uitsterft, zoals lucht en zachte oppervlakken hoge tonen absorberen.</string>
     <string name="reverb_help_mix">Mix is het aandeel van het natte signaal: de schuifregelaar bepaalt hoeveel van de ruimte je hoort ten opzichte van het droge signaal, gelijk op Android en Desktop.</string>
-    <string name="sync_follow_to_youtube_description">Een artiest volgen in SimpMusic abonneert je ook op diens kanaal in je YouTube-account</string>
+    <string name="sync_follow_to_youtube_description">Een artiest volgen in Dino Music abonneert je ook op diens kanaal in je YouTube-account</string>
     <string name="sync_follow_failed">Kan je YouTube-abonnement niet bijwerken</string>
     <string name="subscribed_on_youtube">Geabonneerd op YouTube</string>
     <string name="unsubscribed_on_youtube">Abonnement opgezegd op YouTube</string>
@@ -406,7 +406,7 @@
     <string name="enable_spotify_lyrics">Spotify-songteksten inschakelen</string>
     <string name="spotify_lyrícs_info">Meer songteksten zonder vertaling</string>
     <string name="enable_canvas">Canvas inschakelen</string>
-    <string name="canvas_info">Spotify Canvas tonen in SimpMusic</string>
+    <string name="canvas_info">Spotify Canvas tonen in Dino Music</string>
     <string name="enable_animated_artwork">Geanimeerde albumhoes</string>
     <string name="animated_artwork_info">Speelt de geanimeerde albumhoes af in plaats van een Canvas. Geen account nodig. Albums zonder geanimeerde hoes houden de stilstaande hoes.</string>
     <string name="spotify_lyrics_provider">Songteksten van Spotify</string>
@@ -487,7 +487,7 @@
     <string name="loading">Laden</string>
     <string name="updating">Bijwerken</string>
     <string name="go_to_log_in_page">Naar de inlogpagina</string>
-    <string name="log_in_warning">YouTube Music vereist nu dat je inlogt om muziek te streamen, en Piped Instance werkt soms ook niet. Log in bij YouTube voor een betere ervaring met SimpMusic.</string>
+    <string name="log_in_warning">YouTube Music vereist nu dat je inlogt om muziek te streamen, en Piped Instance werkt soms ook niet. Log in bij YouTube voor een betere ervaring met Dino Music.</string>
     <string name="spotify_canvas_cache">Spotify Canvas-cache</string>
     <string name="clear_canvas_cache">Canvas-cache wissen</string>
     <string name="listening_history">Luistergeschiedenis</string>
@@ -772,7 +772,7 @@
     <string name="downvote">Downvote</string>
     <string name="vote_submitted">Bedankt voor je stem op deze songtekst!</string>
     <string name="vote_error">Verzenden mislukt</string>
-    <string name="open_app">SimpMusic openen</string>
+    <string name="open_app">Dino Music openen</string>
     <string name="close_miniplayer">Minispeler sluiten</string>
     <string name="open_miniplayer">Minispeler openen</string>
     <string name="quit_app">App afsluiten</string>
@@ -870,13 +870,13 @@
     <string name="lt_room_code_incomplete">Voer de kamercode in, %1$d letters en cijfers</string>
     <string name="lt_show_qr">QR-code tonen</string>
     <string name="lt_qr_title">Scan om mee te doen</string>
-    <string name="lt_qr_desc">Scan hem in SimpMusic, of met de camera-app van een telefoon waarop SimpMusic is geïnstalleerd. Iedereen moet op dezelfde server zitten.</string>
+    <string name="lt_qr_desc">Scan hem in Dino Music, of met de camera-app van een telefoon waarop Dino Music is geïnstalleerd. Iedereen moet op dezelfde server zitten.</string>
     <string name="lt_scan_qr">QR-code scannen</string>
     <string name="lt_scan_qr_image">QR-code uit afbeelding lezen</string>
     <string name="lt_scan_hint">Richt de camera op de QR-code van de kamer</string>
     <string name="lt_scan_not_a_room">Die QR-code is geen Listen Together-kamer</string>
     <string name="lt_scan_unreadable">Geen Listen Together-QR-code gevonden in die afbeelding</string>
-    <string name="lt_scan_camera_needed">SimpMusic gebruikt de camera alleen om de QR-code van de kamer te scannen.</string>
+    <string name="lt_scan_camera_needed">Dino Music gebruikt de camera alleen om de QR-code van de kamer te scannen.</string>
     <string name="lt_scan_camera_blocked">Cameratoegang staat uit voor SimpMusic. Zet hem aan in Instellingen om de code te scannen.</string>
     <string name="lt_already_in_room">Verlaat deze kamer voordat je een andere binnengaat</string>
     <string name="share_lyrics">Songtekst delen</string>

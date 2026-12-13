@@ -101,6 +101,7 @@ import com.maxrave.simpmusic.ui.navigation.destination.list.PlaylistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.player.FullscreenDestination
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.ui.navigation.graph.AppNavigationGraph
+import com.maxrave.simpmusic.ui.navigation.graph.LocalDockHeight
 import com.maxrave.simpmusic.ui.screen.MiniPlayer
 import com.maxrave.simpmusic.ui.screen.player.NowPlayingScreen
 import com.maxrave.simpmusic.ui.screen.player.NowPlayingScreenContent
@@ -668,7 +669,8 @@ fun App(
                     Modifier
                         .fillMaxSize()
                         .then(
-                            if (isLiquidGlassEnabled == TRUE && !isTablet) {
+                            if (!isTablet && (isLiquidGlassEnabled == TRUE ||
+                                    (phone && com.maxrave.simpmusic.expect.ui.isLyricsBlurSupported()))) {
                                 Modifier.layerBackdrop(backdrop)
                             } else {
                                 Modifier
@@ -807,6 +809,7 @@ fun App(
                                             ).hazeSource(hazeState),
                                     ) {
                                         CompositionLocalProvider(
+                                            LocalDockHeight provides innerPadding.calculateBottomPadding(),
                                             LocalAppDialogOpen provides appDialogOpen,
                                             LocalNowPlayingOpen provides isShowNowPlaylistScreen,
                                             LocalUserStarted provides userStarted,

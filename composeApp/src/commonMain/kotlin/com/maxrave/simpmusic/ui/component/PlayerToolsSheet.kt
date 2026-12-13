@@ -24,6 +24,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -179,18 +181,13 @@ private fun PlayerStyleEditor(artwork: String?) {
     val scope = rememberCoroutineScope()
     val style = currentPlayerStyle(shared)
     if (LocalPhonePlayer.current != null) {
-        val options = listOf(
-            IMMERSIVE_STYLE to Res.string.phone_immersive,
-            POSTER_STYLE to Res.string.phone_poster,
-            FLOAT_STYLE to Res.string.phone_floating,
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEach { (id, label) ->
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            phoneStyles.forEach { (id, label) ->
                 val selected = style == id
                 val zoom by animateFloatAsState(if (selected) 1f else 0.91f, spring(0.65f, 450f))
                 val shape = RoundedCornerShape(16.dp)
                 Column(
-                    Modifier.weight(1f).graphicsLayer { scaleX = zoom; scaleY = zoom }
+                    Modifier.width(110.dp).graphicsLayer { scaleX = zoom; scaleY = zoom }
                         .clip(shape).background(Color(0xFF242427))
                         .border(1.dp, if (selected) Color.White else Color.Transparent, shape)
                         .selectable(selected, role = Role.RadioButton) { shared.setNowPlayingStyle(id) }
@@ -198,12 +195,12 @@ private fun PlayerStyleEditor(artwork: String?) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(Modifier.fillMaxWidth().height(142.dp)) {
-                        val inset = if (id == FLOAT_STYLE) 10.dp else 0.dp
+                        val inset = if (id == FLOAT_STYLE || id == "turntable") 10.dp else 0.dp
                         AsyncImage(
                             artwork, null, contentScale = ContentScale.Crop,
                             fallback = rememberHolderPainter(), error = rememberHolderPainter(),
                             modifier = Modifier.fillMaxWidth().height(if (id == POSTER_STYLE) 142.dp else 94.dp)
-                                .padding(inset).clip(RoundedCornerShape(inset)),
+                                .padding(inset).clip(if (id == "turntable") androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(inset)),
                         )
                         Column(
                             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
@@ -219,7 +216,7 @@ private fun PlayerStyleEditor(artwork: String?) {
                             }
                         }
                     }
-                    Text(stringResource(label), color = Color.White, style = typo().labelMedium)
+                    Text(label, color = Color.White, style = typo().labelMedium)
                 }
             }
         }

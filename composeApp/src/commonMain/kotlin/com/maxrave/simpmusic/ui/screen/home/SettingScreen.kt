@@ -128,16 +128,10 @@ import com.maxrave.simpmusic.expect.ui.isLyricsBlurSupported
 import com.maxrave.simpmusic.expect.ui.isWallpaperDynamicColorSupported
 import com.maxrave.simpmusic.expect.ui.openEqResult
 import com.maxrave.simpmusic.ui.component.LocalPhonePlayer
-import com.maxrave.simpmusic.ui.component.IMMERSIVE_STYLE
-import com.maxrave.simpmusic.ui.component.POSTER_STYLE
-import com.maxrave.simpmusic.ui.component.FLOAT_STYLE
-import simpmusic.composeapp.generated.resources.phone_floating
-import simpmusic.composeapp.generated.resources.phone_poster
 import simpmusic.composeapp.generated.resources.phone_motion
 import simpmusic.composeapp.generated.resources.phone_depth
 import com.maxrave.simpmusic.ui.component.currentPlayerStyle
 import com.maxrave.simpmusic.ui.component.currentLyricStyle
-import simpmusic.composeapp.generated.resources.phone_immersive
 import com.maxrave.simpmusic.expect.ui.rememberLocalNetworkPermission
 import com.maxrave.simpmusic.extension.formatLocalTimestamp
 import com.maxrave.simpmusic.extension.barBlurStyle
@@ -216,11 +210,10 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.app_icon_close_warning
-import simpmusic.composeapp.generated.resources.app_icon_liquid_glass
 import simpmusic.composeapp.generated.resources.app_icon_minimalism_dark
 import simpmusic.composeapp.generated.resources.app_icon_minimalism_light
 import simpmusic.composeapp.generated.resources.app_icon_old_school
-import simpmusic.composeapp.generated.resources.app_icon_option_liquid_glass
+import simpmusic.composeapp.generated.resources.dino_mark
 import simpmusic.composeapp.generated.resources.app_icon_option_minimalism_dark
 import simpmusic.composeapp.generated.resources.app_icon_option_minimalism_light
 import simpmusic.composeapp.generated.resources.app_icon_option_old_school
@@ -468,7 +461,6 @@ import simpmusic.composeapp.generated.resources.romanization_ukrainian
 import simpmusic.composeapp.generated.resources.lyrics_style_apple_music
 import simpmusic.composeapp.generated.resources.lyrics_style_classic
 import simpmusic.composeapp.generated.resources.manage_your_youtube_accounts
-import simpmusic.composeapp.generated.resources.maxrave_dev
 import simpmusic.composeapp.generated.resources.monthly
 import simpmusic.composeapp.generated.resources.never
 import simpmusic.composeapp.generated.resources.no_account
@@ -954,11 +946,7 @@ fun SettingScreen(
                         val requiresAndroid12 = " (" + stringResource(Res.string.requires_android_12) + ")"
                         val nowPlayingStyleLabels =
                             if (LocalPhonePlayer.current != null) {
-                                listOf(
-                                    IMMERSIVE_STYLE to stringResource(Res.string.phone_immersive),
-                                    POSTER_STYLE to stringResource(Res.string.phone_poster),
-                                    FLOAT_STYLE to stringResource(Res.string.phone_floating),
-                                )
+                                com.maxrave.simpmusic.ui.component.phoneStyles
                             } else listOf(
                                 DataStoreManager.NOW_PLAYING_STYLE_SPOTIFY to stringResource(Res.string.now_playing_style_spotify),
                                 DataStoreManager.NOW_PLAYING_STYLE_M3_EXPRESSIVE to stringResource(Res.string.now_playing_style_m3_expressive),
@@ -995,7 +983,7 @@ fun SettingScreen(
                         appIcon?.let { current ->
                             val appIconOptions =
                                 listOf(
-                                    Triple(AppIconStyle.LIQUID_GLASS, stringResource(Res.string.app_icon_liquid_glass), Res.drawable.app_icon_option_liquid_glass),
+                                    Triple(AppIconStyle.LIQUID_GLASS, "Dino Music", Res.drawable.dino_mark),
                                     Triple(AppIconStyle.OLD_SCHOOL, stringResource(Res.string.app_icon_old_school), Res.drawable.app_icon_option_old_school),
                                     Triple(AppIconStyle.MINIMALISM_LIGHT, stringResource(Res.string.app_icon_minimalism_light), Res.drawable.app_icon_option_minimalism_light),
                                     Triple(AppIconStyle.MINIMALISM_DARK, stringResource(Res.string.app_icon_minimalism_dark), Res.drawable.app_icon_option_minimalism_dark),
@@ -3200,9 +3188,9 @@ fun SettingScreen(
                     )
                     SettingItem(
                         title = stringResource(Res.string.author),
-                        subtitle = stringResource(Res.string.maxrave_dev),
+                        subtitle = "FALLENzx",
                         onClick = {
-                            uriHandler.openUri("https://github.com/maxrave-dev")
+                            uriHandler.openUri("https://github.com/nhatdduy11-png/SimpMusic")
                         },
                     )
                     SettingItem(
@@ -3954,7 +3942,7 @@ private fun SettingTopBar(
  * half-populated with no way to tell the user which half.
  */
 @Composable
-private fun ImportProgressDialog(
+internal fun ImportProgressDialog(
     progress: ImportProgress,
     onDismiss: () -> Unit,
 ) {

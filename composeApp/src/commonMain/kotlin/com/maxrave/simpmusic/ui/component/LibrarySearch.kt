@@ -71,16 +71,28 @@ internal fun LibrarySearch(navController: NavController, player: LibraryViewMode
     val phone = LocalPhonePlayer.current != null
     val hint = stringResource(Res.string.search_in_your_library)
     Row(
-        Modifier.padding(horizontal = if (phone) 16.dp else 10.dp, vertical = 4.dp).fillMaxWidth()
-            .then(if (phone) Modifier.clip(CircleShape).background(Color(0xFF19191C)) else Modifier.smokedGlass())
+        Modifier.padding(horizontal = if (phone) 24.dp else 10.dp, vertical = 4.dp).fillMaxWidth()
+            .then(if (phone) Modifier.clip(CircleShape).background(Color(0xFF141416)) else Modifier.smokedGlass())
             .clickable { open = true }.padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(SimpIcons.Search, null, tint = if (phone) Color.LightGray else GlassAccent)
-        Text(hint, style = typo().bodyMedium, color = Color.White)
+        if (!phone) Icon(SimpIcons.Search, null, tint = GlassAccent)
+        Text(hint, style = typo().bodyMedium, color = if (phone) Color.Gray else Color.White)
     }
-    if (!open) return
+    if (open) LibraryResults(navController, player, playingId, "all") { open = false }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun LibraryResults(
+    navController: NavController,
+    player: LibraryViewModel,
+    playingId: String?,
+    initialFilter: String,
+    dismiss: () -> Unit,
+) {
+    val hint = stringResource(Res.string.search_in_your_library)
 
     // Read the saved collections and offline songs only when the search surface is open.
     val library = koinViewModel<LibrarySidebarViewModel>()
@@ -94,7 +106,7 @@ internal fun LibrarySearch(navController: NavController, player: LibraryViewMode
         }.flowOn(Dispatchers.Default)
     }.collectAsStateWithLifecycle(initialValue = null)
     var query by rememberSaveable { mutableStateOf("") }
-    var filter by rememberSaveable { mutableStateOf("all") }
+    var filter by rememberSaveable { mutableStateOf(initialFilter) }
     var menu by remember { mutableStateOf<SongEntity?>(null) }
     val term = query.trim()
     val collections = remember(saved, term, filter) {
@@ -114,12 +126,12 @@ internal fun LibrarySearch(navController: NavController, player: LibraryViewMode
         }
     }
     ModalBottomSheet(
-        onDismissRequest = { open = false },
+        onDismissRequest = { dismiss() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         val focus = remember { FocusRequester() }
         val scroll = rememberLazyListState()
-        LaunchedEffect(Unit) { focus.requestFocus() }
+        LaunchedEffect(Unit) { if (initialFilter == "all") focus.requestFocus() }
         LaunchedEffect(term, filter) { scroll.scrollToItem(0) }
         OutlinedTextField(
             value = query,
@@ -142,7 +154,8 @@ internal fun LibrarySearch(navController: NavController, player: LibraryViewMode
             val filters = listOf("all" to Res.string.all, "songs" to Res.string.songs) +
                 LibrarySidebarKind.entries.map { it.name to it.chipLabel() }
             filters.forEach { (key, label) ->
-                FilterChip(selected = filter == key, onClick = { filter = key }, label = { Text(stringResource(label)) }, shape = CircleShape)
+                if (LocalPhonePlayer.current != null) Chip(text = stringResource(label), isSelected = filter == key) { filter = key }
+                else FilterChip(selected = filter == key, onClick = { filter = key }, label = { Text(stringResource(label)) }, shape = CircleShape)
             }
         }
         LazyColumn(Modifier.fillMaxWidth().fillMaxHeight(0.78f), state = scroll) {
@@ -160,7 +173,7 @@ internal fun LibrarySearch(navController: NavController, player: LibraryViewMode
                     item = item,
                     playing = item.queueId != null && item.queueId.removePrefix("VL") == queueId,
                     onClick = {
-                        open = false
+                        dismiss()
                         navController.navigate(item.destination)
                     },
                 )
@@ -172,7 +185,7 @@ internal fun LibrarySearch(navController: NavController, player: LibraryViewMode
                     onMoreClickListener = { menu = song },
                     onClickListener = {
                         song.toTrack().playRadio(player)
-                        open = false
+                        dismiss()
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -180,6 +193,6 @@ internal fun LibrarySearch(navController: NavController, player: LibraryViewMode
         }
     }
     menu?.let { song ->
-        NowPlayingBottomSheet(onDismiss = { menu = null }, navController = navController, song = song, onNavigateToOtherScreen = { open = false })
+        NowPlayingBottomSheet(onDismiss = { menu = null }, navController = navController, song = song, onNavigateToOtherScreen = { dismiss() })
     }
 }

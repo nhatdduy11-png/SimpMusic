@@ -1,5 +1,8 @@
 package com.maxrave.simpmusic.ui.component
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import com.maxrave.simpmusic.ui.theme.glassPress
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -43,8 +46,35 @@ fun MoodCategoryCard(
     title: String,
     artworkUrl: String?,
     modifier: Modifier = Modifier,
+    featured: Boolean = false,
     onClick: () -> Unit,
 ) {
+    if (LocalPhonePlayer.current != null) {
+        val palette = listOf(0xFF586278, 0xFF753F65, 0xFF836B2D, 0xFF295666, 0xFF55555A, 0xFF794937)
+        val tint = if (featured) Color(palette[title.hashCode().ushr(1) % palette.size]) else Color(0xFF494949)
+        Box(
+            modifier.fillMaxWidth().aspectRatio(2.08f).glassPress().clip(RoundedCornerShape(14.dp))
+                .background(Brush.horizontalGradient(listOf(tint, Color(0xFF1A1A1D))))
+                .clickable(onClick = onClick),
+        ) {
+            repeat(2) { layer ->
+                Box(
+                    Modifier.align(Alignment.BottomEnd)
+                        .offset(if (layer == 0) (-30).dp else (-9).dp, if (layer == 0) (-12).dp else 4.dp)
+                        .size(46.dp).rotate(if (layer == 0) -23f else -6f)
+                        .clip(RoundedCornerShape(6.dp)).background(Color(0xFF1D1D20)),
+                ) {
+                    if (artworkUrl != null) AsyncImage(artworkUrl, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                }
+            }
+            Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
+                listOf(tint, tint.copy(alpha = 0.78f), Color.Transparent),
+            )))
+            Text(title, Modifier.align(Alignment.CenterStart).fillMaxWidth(0.65f).padding(start = 14.dp),
+                color = Color.White, style = typo().titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        return
+    }
     val badge = painterResource(Res.drawable.monochrome)
     Box(
         modifier =

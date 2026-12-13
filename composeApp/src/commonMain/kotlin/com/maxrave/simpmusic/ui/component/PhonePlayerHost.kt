@@ -27,6 +27,12 @@ import org.koin.compose.koinInject
 internal const val IMMERSIVE_STYLE = "immersive"
 internal const val POSTER_STYLE = "poster"
 internal const val FLOAT_STYLE = "floating"
+internal val phoneStyles = listOf(
+    IMMERSIVE_STYLE to "Flagship", POSTER_STYLE to "Poster", FLOAT_STYLE to "Floating",
+    "turntable" to "Turntable", "timeline" to "Timeline", "lyrics" to "Lyrics",
+    "ipod" to "iPod", "video" to "Video", "bedside" to "Bedside",
+    "bedside_tiles" to "Bedside Tiles", "module" to "Module",
+)
 internal val LocalPhonePlayer = staticCompositionLocalOf<PhoneMotion?> { null }
 
 @Stable
@@ -104,11 +110,7 @@ internal fun PhonePlayerHost(
     val store = koinInject<DataStoreManager>()
     val saved by remember(store) { store.getString("now_playing_style") }.collectAsStateWithLifecycle(null)
     SideEffect {
-        motion.style = when (saved) {
-            POSTER_STYLE -> POSTER_STYLE
-            FLOAT_STYLE -> FLOAT_STYLE
-            else -> IMMERSIVE_STYLE
-        }
+        motion.style = phoneStyles.firstOrNull { it.first == saved }?.first ?: IMMERSIVE_STYLE
     }
     LaunchedEffect(expanded, motion.dragging, motion.release) {
         if (!motion.dragging) {

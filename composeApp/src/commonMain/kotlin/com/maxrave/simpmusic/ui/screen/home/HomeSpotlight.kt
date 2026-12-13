@@ -1,9 +1,17 @@
 package com.maxrave.simpmusic.ui.screen.home
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import com.maxrave.simpmusic.ui.component.rememberCoverOrigin
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import com.maxrave.simpmusic.expect.ui.isLyricsBlurSupported
+import com.maxrave.simpmusic.extension.getScreenSizeInfo
+import simpmusic.composeapp.generated.resources.transport_play
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -17,17 +25,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.graphics.graphicsLayer
 import com.maxrave.simpmusic.ui.component.LocalPhonePlayer
 import com.maxrave.domain.data.model.home.Content
 import com.maxrave.domain.repository.CommonRepository
-import com.maxrave.domain.repository.ArtistRepository
 import com.maxrave.simpmusic.ui.icon.FavoriteBorder
-import simpmusic.composeapp.generated.resources.phone_for_you
 import simpmusic.composeapp.generated.resources.phone_recent
-import simpmusic.composeapp.generated.resources.phone_view
 import simpmusic.composeapp.generated.resources.your_library
 import simpmusic.composeapp.generated.resources.liked_songs_count
 import org.jetbrains.compose.resources.pluralStringResource
@@ -253,7 +262,8 @@ private fun RecentlyPlayed(viewModel: HomeViewModel, phoneNav: NavController? = 
         recent = if (ids.isEmpty()) emptyList() else songs.getSongsByListVideoId(ids).first()
     }
     if (recent.isEmpty() && phoneNav == null) return
-    val edge = if (phoneNav == null) 0.dp else 18.dp
+    val edge = if (phoneNav == null) 0.dp else 36.dp
+    val tileSize = if (phoneNav == null) 112.dp else 136.dp
     Text(
         stringResource(when {
             phoneNav == null -> Res.string.recently
@@ -266,18 +276,16 @@ private fun RecentlyPlayed(viewModel: HomeViewModel, phoneNav: NavController? = 
     )
     LazyRow(
         Modifier.fillMaxWidth().padding(vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (phoneNav == null) 12.dp else 15.dp),
         contentPadding = PaddingValues(horizontal = edge),
     ) {
-        if (phoneNav != null) {
+        if (phoneNav != null && recent.isEmpty()) {
             item(key = "liked") { FavoriteTile(phoneNav) }
-            if (recent.isEmpty()) {
-                item(key = "saved") { FavoriteTile(phoneNav, downloaded = true) }
-            }
+            item(key = "saved") { FavoriteTile(phoneNav, downloaded = true) }
         }
         items(recent, key = { it.videoId }) { song ->
             Column(
-                Modifier.width(112.dp).glassPress().clip(RoundedCornerShape(16.dp))
+                Modifier.width(tileSize).glassPress()
                     .clickable { song.toTrack().playRadio(viewModel) },
             ) {
                 AsyncImage(
@@ -286,7 +294,7 @@ private fun RecentlyPlayed(viewModel: HomeViewModel, phoneNav: NavController? = 
                     error = rememberHolderPainter(),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(112.dp).clip(RoundedCornerShape(16.dp)),
+                    modifier = Modifier.size(tileSize).clip(RoundedCornerShape(if (phoneNav == null) 16.dp else 22.dp)),
                 )
                 Text(
                     song.title,
@@ -337,84 +345,138 @@ private fun PhoneSpotlight(
         return
     }
     val pager = rememberPagerState { picks.size }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val height = (maxWidth * 1.11f).coerceIn(336.dp, 510.dp)
-        HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(height)) { page ->
-            val pick = picks[page]
-            val artist = pick.artists?.firstOrNull { !it.id.isNullOrBlank() && it.name.isNotBlank() }
-            val artistId = artist?.id
-            val origin = rememberCoverOrigin(artistId)
-            val repository = koinInject<ArtistRepository>()
-            val portrait = if (artistId != null) {
-                val entry by remember(repository, artistId) { repository.getArtistById(artistId) }.collectAsStateWithLifecycle(null)
-                entry?.thumbnails?.takeIf { it.isNotBlank() }
-            } else null
-            var portraitFailed by remember(portrait) { mutableStateOf(false) }
-            Box(Modifier.fillMaxSize().background(Color.Black)) {
-                AsyncImage(
-                    model = if (portrait != null && !portraitFailed) portrait else pick.thumbnails.maxByOrNull { it.width * it.height }?.url,
-                    onError = { portraitFailed = true },
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    error = rememberHolderPainter(),
-                    modifier = origin.modifier.fillMaxSize().graphicsLayer {
-                        val distance = abs(pager.currentPage - page + pager.currentPageOffsetFraction).coerceAtMost(1f)
-                        val collapse = (scrollOffset() / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
-                        translationY = size.height * collapse * 0.32f
-                        translationX = (pager.currentPage - page + pager.currentPageOffsetFraction) * size.width * 0.2f
-                        scaleX = 1f + distance * 0.12f + collapse * 0.08f
-                        scaleY = scaleX
-                        alpha = (1f - 0.55f * distance) * (1f - collapse * 0.8f)
-                    },
+    val dragging by pager.interactionSource.collectIsDraggedAsState()
+    var manual by remember { mutableStateOf(false) }
+    LaunchedEffect(dragging, pager.isScrollInProgress) {
+        if (dragging) manual = true
+        else if (!pager.isScrollInProgress) manual = false
+    }
+    val curve by animateFloatAsState(if (manual) 1f else 0f, tween(260), label = "hero wipe")
+    val onTop = remember(scrollOffset) { androidx.compose.runtime.derivedStateOf { scrollOffset() == 0 } }
+    LaunchedEffect(picks.size, dragging, onTop.value) {
+        if (picks.size < 2 || dragging || !onTop.value) return@LaunchedEffect
+        while (true) {
+            delay(5500L)
+            if (!pager.isScrollInProgress) {
+                pager.animateScrollToPage(
+                    (pager.currentPage + 1) % picks.size,
+                    animationSpec = tween(1150, easing = CubicBezierEasing(0.32f, 0f, 0.15f, 1f)),
                 )
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                    0f to Color(0xA0000000), 0.26f to Color(0x26000000),
-                    0.58f to Color(0x95000000), 0.87f to Color(0xF4000000), 1f to Color.Black,
-                )))
-                Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 24.dp)) {
-                    Text(stringResource(if (artistId != null) Res.string.phone_for_you else Res.string.spotlight),
-                        style = typo().bodyMedium, color = Color.White)
-                    Text(artist?.name ?: pick.title, fontSize = scaledSp(30), lineHeight = scaledSp(34),
-                        fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, color = Color.White)
-                    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Row(
-                            Modifier.glassPress().clip(CircleShape).background(Color.White)
-                                .clickable {
-                                    if (artistId != null) {
-                                        origin.capture()
-                                        nav.navigate(ArtistDestination(artistId))
-                                    } else pick.playRadio(viewModel)
-                                }.padding(horizontal = 18.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Text(stringResource(if (artistId != null) Res.string.phone_view else Res.string.start_radio),
-                                style = typo().labelLarge, color = Color.Black)
-                            Icon(if (artistId != null) SimpIcons.ArrowOutward else SimpIcons.PlayArrow, null, Modifier.size(16.dp), tint = Color.Black)
-                        }
-                        if (artistId != null) IconButton(onClick = { pick.playRadio(viewModel) }) {
-                            Icon(SimpIcons.PlayArrow, stringResource(Res.string.start_radio), tint = Color.White)
-                        }
-                        IconButton(onClick = { more(pick) }) {
-                            Icon(SimpIcons.MoreVert, stringResource(Res.string.more), tint = Color.White)
-                        }
-                    }
-                }
             }
         }
-        if (picks.size > 1) {
-            Row(
-                Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+    }
+    val height = (getScreenSizeInfo().hDP * 0.6f).coerceIn(320f, 640f).dp
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+    val blur = isLyricsBlurSupported()
+    HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(height)) { page ->
+        val pick = picks[page]
+        val artist = pick.artists?.firstOrNull { it.name.isNotBlank() }
+        val artistId = artist?.id?.takeIf { it.isNotBlank() }
+        val origin = rememberCoverOrigin(artistId)
+        val image = pick.thumbnails.maxByOrNull { it.width * it.height }?.url
+        // Keep both pages over the viewport. Their curved masks follow the finger in either direction.
+        val offset = { (page - pager.currentPage - pager.currentPageOffsetFraction).coerceIn(-1f, 1f) }
+        Box(Modifier.fillMaxSize().heroWipe(direction, offset) { curve }.background(Color.Black)) {
+            Box(origin.modifier.fillMaxSize().graphicsLayer {
+                val d = offset() * direction
+                val collapse = (scrollOffset() / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                translationX = d * size.width * 0.18f
+                translationY = size.height * collapse * 0.24f
+                scaleX = 1f + abs(d) * 0.36f + collapse * 0.12f
+                scaleY = scaleX
+                alpha = 1f - collapse * 0.75f
+            }) {
+                AsyncImage(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, error = rememberHolderPainter())
+                if (blur) {
+                    // One fixed blur layer. Animate the mask instead of rebuilding a blur kernel on each drag tick.
+                    AsyncImage(
+                        image, null,
+                        Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .drawWithContent {
+                                drawContent()
+                                val strength = (abs(offset()) * 2f + scrollOffset() / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                                val clear = Color.Black.copy(alpha = strength)
+                                drawRect(Brush.verticalGradient(
+                                    0f to Color.Black, 0.43f to clear, 0.5f to clear, 0.86f to Color.Black, 1f to Color.Black,
+                                ), blendMode = BlendMode.DstIn)
+                            }.blur(18.dp),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+            }
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                0f to Color(0xCF000000), 0.33f to Color(0x33000000), 0.55f to Color(0x60000000),
+                0.76f to Color(0xC8000000), 1f to Color.Black,
+            )))
+            Column(
+                Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 36.dp, vertical = 56.dp)
+                    .graphicsLayer {
+                        val d = offset()
+                        translationX = d * direction * size.width * 0.6f
+                        alpha = (1f - abs(d) * 1.9f).coerceIn(0f, 1f)
+                    },
             ) {
-                repeat(picks.size) { index ->
-                    val selected = pager.currentPage == index
-                    val width by animateDpAsState(if (selected) 16.dp else 4.dp, spring(0.75f, 500f))
-                    Box(Modifier.width(width).height(4.dp).background(if (selected) Color.White else Color.Gray, CircleShape))
+                Text(
+                    artist?.name ?: stringResource(Res.string.spotlight),
+                    modifier = Modifier.clickable(enabled = artistId != null) {
+                        if (artistId != null) {
+                            origin.capture()
+                            nav.navigate(ArtistDestination(artistId))
+                        }
+                    },
+                    style = typo().titleMedium, color = Color.White.copy(alpha = 0.78f),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    pick.title, fontSize = scaledSp(25), lineHeight = scaledSp(29),
+                    fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, color = Color.White,
+                )
+                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.glassPress().clip(CircleShape).background(Color.White.copy(alpha = 0.68f))
+                            .clickable { pick.playRadio(viewModel) }.height(34.dp).padding(horizontal = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(SimpIcons.PlayArrow, null, Modifier.size(20.dp), tint = Color.Black)
+                        Text(stringResource(Res.string.transport_play), style = typo().titleSmall, color = Color.Black)
+                    }
+                    IconButton(onClick = { more(pick) }) {
+                        Icon(SimpIcons.MoreVert, stringResource(Res.string.more), tint = Color.White)
+                    }
                 }
             }
         }
     }
 }
+
+// Based on the curved page transition in Mochy Music's HeroCarousel and PageWipe.
+internal fun Modifier.heroWipe(direction: Float, offset: () -> Float, curve: () -> Float): Modifier =
+    graphicsLayer {
+        val distance = offset()
+        translationX = -direction * distance * size.width
+        alpha = if (abs(distance) >= 0.999f) 0f else 1f
+        compositingStrategy = if (abs(distance) > 0.001f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+    }.drawWithContent {
+        drawContent()
+        val d = offset()
+        if (abs(d) > 0.001f && size.width > 0f) {
+            val progress = if (d > 0f) 1f - d else -d
+            val reach = size.width * 0.6f / curve().coerceIn(0.04f, 1f)
+            val feather = size.width * 0.55f
+            val far = kotlin.math.hypot(size.width + reach, size.height / 2f)
+            val radius = reach + (far - reach + feather) * progress - if (d < 0f) feather * 0.25f else 0f
+            val inner = ((radius - feather) / radius).coerceIn(0f, 1f)
+            val center = Offset(if (direction > 0) size.width + reach else -reach, size.height / 2f)
+            val mask = Brush.radialGradient(
+                inner to Color.Black, (inner + (1f - inner) * 0.2f) to Color.Black.copy(alpha = 0.896f),
+                (inner + (1f - inner) * 0.4f) to Color.Black.copy(alpha = 0.648f),
+                (inner + (1f - inner) * 0.6f) to Color.Black.copy(alpha = 0.352f),
+                (inner + (1f - inner) * 0.8f) to Color.Black.copy(alpha = 0.104f),
+                1f to Color.Transparent, center = center, radius = radius,
+            )
+            drawRect(mask, blendMode = if (d > 0f) BlendMode.DstIn else BlendMode.DstOut)
+        }
+    }
 
 @Composable
 private fun FavoriteTile(nav: NavController, downloaded: Boolean = false) {

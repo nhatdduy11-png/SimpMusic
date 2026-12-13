@@ -167,7 +167,7 @@
     <string name="albums_inArtist">آلبوم‌ها</string>
     <string name="singles_inArtist">تک‌آهنگ‌ها</string>
     <string name="fans_might_also_like_inArtist">طرفداران ممکن است همچنین دوست داشته باشند</string>
-    <string name="crash_log">SimpMusic دچار مشکل شد. بابت این مشکل متاسفیم.\nگزارش خرابی را به
+    <string name="crash_log">Dino Music دچار مشکل شد. بابت این مشکل متاسفیم.\nگزارش خرابی را به
     توسعه‌دهنده ارسال کنید</string>
     <string name="crash">خرابی</string>
     <string name="send">ارسال</string>
@@ -231,7 +231,7 @@
     <string name="crop_cover">برش جلد</string>
     <string name="saved">نگه‌داری شد</string>
     <string name="sponsor_block_intro">SponsorBlock یک سامانه جمع‌سپاری شده برای رد کردن بخش‌های
-    آزاردهنده ویدیوهای یوتیوب است.\nریزگان بیشتر: https://sponsor.ajay.app/\nدر SimpMusic،
+    آزاردهنده ویدیوهای یوتیوب است.\nریزگان بیشتر: https://sponsor.ajay.app/\nدر Dino Music،
     SponsorBlock فقط زمانی موجود است که دستگاه آنلاین باشد</string>
     <string name="skip_sponsor_part_of_video">رد کردن بخش حامی ویدیو</string>
     <string name="customactivityoncrash_error_activity_error_occurred_explanation">یک خطای غیرمنتظره
@@ -275,7 +275,7 @@
     <string name="if_you_want_to_unsync_this_playlist_please_go_to_local_playlist">اگر می‌خواهید این
     فهرست پخش را از همگام‌سازی خارج کنید، لطفاً به فهرست پخش محلی بروید</string>
     <string name="log_in_to_get_YouTube_playlist">برای دریافت فهرست پخش یوتیوب وارد شوید</string>
-    <string name="sync_playlist_warning">SimpMusic به‌طور خودکار یک فهرست پخش یوتیوب موزیک ایجاد خواهد
+    <string name="sync_playlist_warning">Dino Music به‌طور خودکار یک فهرست پخش یوتیوب موزیک ایجاد خواهد
     کرد. آیا مطمئن هستید؟</string>
     <string name="syncing">در حال همگام‌سازی</string>
     <string name="unsync_playlist_warning">"آیا این فهرست پخش را از همگام‌سازی خارج کنید؟ این فهرست پخش
@@ -294,7 +294,7 @@
     <string name="password">گذرواژه</string>
     <string name="please_enter_your_email_and_password">لطفاً رایانامه و گذرواژه خود را وارد کنید</string>
     <string name="translation_language_message">کد زبان را وارد کنید (مثلاً: en) (2 حرف). اگر
-    می‌خواهید همان زبان SimpMusic باشد، لطفاً کادر ویرایش را خالی بگذارید.</string>
+    می‌خواهید همان زبان Dino Music باشد، لطفاً کادر ویرایش را خالی بگذارید.</string>
     <string name="invalid_language_code">کد زبان نامعتبر است</string>
     <string name="lyrics_provider_youtube">متن ترانه ارائه شده توسط یوتیوب</string>
     <string name="lyrics_provider_betterlyrics">متن آهنگ از BetterLyrics</string>
@@ -397,7 +397,7 @@
     <string name="reverb_help_predelay_meaning">پیش‌تأخیر سکوتِ پیش از شروع ریورب است. فاصلهٔ بیشتر صدای اصلی را شفاف نگه می‌دارد و دیوارها را دورتر می‌برد.</string>
     <string name="reverb_help_damping_meaning">میرایی نقطه‌ای است که دنباله شروع به از دست دادن صداهای زیر می‌کند. همان‌طور که هوا و سطوح نرم صداهای زیر را جذب می‌کنند، هرچه محو شود تیره‌تر می‌شود.</string>
     <string name="reverb_help_mix">ترکیب سهم صدای پردازش‌شده است: لغزنده تعیین می‌کند چه مقدار از صدای اتاق را در برابر سیگنال اصلی بشنوید، در Android و دسکتاپ یکسان.</string>
-    <string name="sync_follow_to_youtube_description">دنبال کردن یک هنرمند در SimpMusic، کانال او را در حساب YouTube شما هم مشترک می‌شود</string>
+    <string name="sync_follow_to_youtube_description">دنبال کردن یک هنرمند در Dino Music، کانال او را در حساب YouTube شما هم مشترک می‌شود</string>
     <string name="sync_follow_failed">اشتراک YouTube شما به‌روز نشد</string>
     <string name="subscribed_on_youtube">در YouTube مشترک شدید</string>
     <string name="unsubscribed_on_youtube">اشتراک YouTube لغو شد</string>
@@ -418,7 +418,7 @@
     <string name="enable_spotify_lyrics">به‌کارگیری متن ترانه اسپاتیفای</string>
     <string name="spotify_lyrícs_info">متن‌های بیشتری بدون ترجمه</string>
     <string name="enable_canvas">به‌کارگیری بوم</string>
-    <string name="canvas_info">نمایش بوم اسپاتیفای در SimpMusic</string>
+    <string name="canvas_info">نمایش بوم اسپاتیفای در Dino Music</string>
     <string name="enable_animated_artwork">جلد متحرک</string>
     <string name="animated_artwork_info">به جای Canvas، جلد متحرک آلبوم را پخش می‌کند. به حساب نیازی نیست. آلبوم‌هایی که جلد متحرک ندارند جلد ثابت را نگه می‌دارند.</string>
     <string name="spotify_lyrics_provider">متن ترانه ارائه شده توسط اسپاتیفای</string>
@@ -499,7 +499,7 @@
     <string name="loading">درحال بارگذاری</string>
     <string name="updating">در حال بروز رسانی</string>
     <string name="go_to_log_in_page">به صفحه ورود به سیستم بروید</string>
-    <string name="log_in_warning">YouTube Music اکنون از شما می خواهد که برای پخش موسیقی وارد شوید، Piped Instance گاهی اوقات نیز نمی تواند کار کند. برای کسب تجربه بهتر با SimpMusic باید وارد YouTube شوید.</string>
+    <string name="log_in_warning">YouTube Music اکنون از شما می خواهد که برای پخش موسیقی وارد شوید، Piped Instance گاهی اوقات نیز نمی تواند کار کند. برای کسب تجربه بهتر با Dino Music باید وارد YouTube شوید.</string>
     <string name="spotify_canvas_cache">کش Spotify Canvas</string>
     <string name="clear_canvas_cache">پاکسازی کش canvas</string>
     <string name="listening_history">تاریخچهٔ شنیدن</string>
@@ -784,7 +784,7 @@
     <string name="downvote">رأی منفی</string>
     <string name="vote_submitted">از رأی شما به این متن سپاسگزاریم!</string>
     <string name="vote_error">ارسال ناموفق بود</string>
-    <string name="open_app">باز کردن SimpMusic</string>
+    <string name="open_app">باز کردن Dino Music</string>
     <string name="close_miniplayer">بستن مینی‌پلیر</string>
     <string name="open_miniplayer">باز کردن مینی‌پلیر</string>
     <string name="quit_app">خروج از برنامه</string>
@@ -882,13 +882,13 @@
     <string name="lt_room_code_incomplete">کد اتاق را وارد کنید، %1$d حرف و عدد</string>
     <string name="lt_show_qr">نمایش کد QR</string>
     <string name="lt_qr_title">برای پیوستن اسکن کنید</string>
-    <string name="lt_qr_desc">آن را در SimpMusic، یا با برنامهٔ دوربین گوشی‌ای که SimpMusic رویش نصب است اسکن کنید. همه باید روی یک سرور باشند.</string>
+    <string name="lt_qr_desc">آن را در Dino Music، یا با برنامهٔ دوربین گوشی‌ای که Dino Music رویش نصب است اسکن کنید. همه باید روی یک سرور باشند.</string>
     <string name="lt_scan_qr">اسکن کد QR</string>
     <string name="lt_scan_qr_image">خواندن کد QR از تصویر</string>
     <string name="lt_scan_hint">دوربین را به سمت کد QR اتاق بگیرید</string>
     <string name="lt_scan_not_a_room">این کد QR اتاق گوش دادن با هم نیست</string>
     <string name="lt_scan_unreadable">در این تصویر کد QR گوش دادن با هم پیدا نشد</string>
-    <string name="lt_scan_camera_needed">SimpMusic فقط برای اسکن کد QR اتاق از دوربین استفاده می‌کند.</string>
+    <string name="lt_scan_camera_needed">Dino Music فقط برای اسکن کد QR اتاق از دوربین استفاده می‌کند.</string>
     <string name="lt_scan_camera_blocked">دسترسی به دوربین برای SimpMusic خاموش است. برای اسکن کد، آن را در تنظیمات روشن کنید.</string>
     <string name="lt_already_in_room">پیش از پیوستن به اتاق دیگر، این اتاق را ترک کنید</string>
     <string name="share_lyrics">اشتراک‌گذاری متن آهنگ</string>

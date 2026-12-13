@@ -563,6 +563,10 @@ fun LyricsView(
     // The Apple Music handover: rows set off one behind another instead of as one block. Per sheet,
     // so a new song's first line counts as the next line rather than as a jump.
     val stagger = remember(displayLines) { LyricsStagger() }
+    val cascade = remember(displayLines, phone) {
+        if (phone) PhoneLyricsStagger(displayLines.lines.size + 1) else null
+    }
+    LaunchedEffect(cascade) { cascade?.run() }
 
     var reading by remember(displayLines) { mutableStateOf(false) }
     LaunchedEffect(isDragging, displayLines, phone) {
@@ -594,7 +598,8 @@ fun LyricsView(
                     val height = listState.layoutInfo.viewportSize.height
                     if (height > 0) minOf(exposedRowPx * 1.3f, height * 0.24f) else exposedRowPx
                 } else exposedRowPx
-                listState.animateScrollAndAnchorItemTop(currentLineIndex, -anchor, stagger)
+                if (cascade != null) listState.followLyric(currentLineIndex, anchor, cascade)
+                else listState.animateScrollAndAnchorItemTop(currentLineIndex, -anchor, stagger)
             } else {
                 listState.animateScrollAndCentralizeItem(currentLineIndex)
             }
@@ -790,7 +795,7 @@ fun LyricsView(
                                     // Trails the list while a handover runs (LyricsStagger). A
                                     // translation only — no clip — so the blur and the glow below
                                     // still spill past the line's own box.
-                                    .graphicsLayer { translationY = stagger.lagPx(index) }
+                                    .graphicsLayer { translationY = cascade?.lagOf(index) ?: stagger.lagPx(index) }
                                     .then(
                                         if (phone) Modifier.lyricMotion(
                                             distance = distanceFromCurrent,
@@ -866,7 +871,7 @@ fun LyricsView(
                                 Modifier
                                     // The row after the last line: it trails with the lines, or
                                     // the lines would run into it while they catch up.
-                                    .graphicsLayer { translationY = stagger.lagPx(displayLines.lines.size) }
+                                    .graphicsLayer { translationY = cascade?.lagOf(displayLines.lines.size) ?: stagger.lagPx(displayLines.lines.size) }
                                     .padding(horizontal = AppleMusicLyricPaddingX)
                                     .alpha(FOOTER_ALPHA),
                         ) {
