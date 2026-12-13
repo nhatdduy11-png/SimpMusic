@@ -101,12 +101,16 @@ jobs:
           path: androidApp/build/outputs/apk/release/*-signed.apk
           if-no-files-found: error
 
-      - name: Upload unsigned APKs (no signing configuration)
+      - name: Sign and verify APKs with a temporary debug key
+        if: env.CAN_SIGN != 'true'
+        run: bash .github/scripts/sign-debug-apks.sh androidApp/build/outputs/apk/release
+
+      - name: Upload debug-signed APKs
         if: env.CAN_SIGN != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: app-unsigned
-          path: androidApp/build/outputs/apk/release/*-unsigned.apk
+          name: app-debug-signed
+          path: androidApp/build/outputs/apk/release/*-debug-signed.apk
           if-no-files-found: error
 
   # SimpMusic for vivo (vivoAndroidApp, com.spotify.music), same Full build as above.
@@ -182,10 +186,14 @@ jobs:
           path: vivoAndroidApp/build/outputs/apk/release/*-signed.apk
           if-no-files-found: error
 
-      - name: Upload unsigned APKs (no signing configuration)
+      - name: Sign and verify APKs with a temporary debug key
+        if: env.CAN_SIGN != 'true'
+        run: bash .github/scripts/sign-debug-apks.sh vivoAndroidApp/build/outputs/apk/release
+
+      - name: Upload debug-signed APKs
         if: env.CAN_SIGN != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: app-vivo-unsigned
-          path: vivoAndroidApp/build/outputs/apk/release/*-unsigned.apk
+          name: app-vivo-debug-signed
+          path: vivoAndroidApp/build/outputs/apk/release/*-debug-signed.apk
           if-no-files-found: error
