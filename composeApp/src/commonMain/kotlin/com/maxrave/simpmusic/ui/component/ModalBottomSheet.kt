@@ -1466,6 +1466,10 @@ fun NowPlayingBottomSheet(
     // The delete the row was tapped for, kept while its confirm is open: it names the lyrics shown then.
     var pendingDeleteLyrics by remember { mutableStateOf<(() -> Unit)?>(null) }
     var isBottomSheetVisible by rememberSaveable { mutableStateOf(false) }
+    var playerTool by remember { mutableStateOf<PlayerTools?>(null) }
+    playerTool?.let { tool ->
+        PlayerToolsSheet(tool, uiState.songUIState.thumbnails) { playerTool = null }
+    }
     var changePlaybackSpeedPitch by remember { mutableStateOf(false) }
     val crossfadeEnabled by dataStoreManager.crossfadeEnabled.collectAsState(DataStoreManager.FALSE)
 
@@ -1635,6 +1639,9 @@ fun NowPlayingBottomSheet(
                                 .toListName()
                                 .connectArtists(),
                     )
+                    if (song == null && queuePosition == null) {
+                        PlayerToolsRow { playerTool = it }
+                    }
                     if (queuePosition != null) {
                         QueueItemActions(position = queuePosition, onDone = hideModalBottomSheet)
                     }

@@ -1195,4 +1195,9 @@
     <string name="app_icon_minimalism_dark">Tối giản tối</string>
     <string name="app_icon_pixel">Pixel</string>
     <string name="app_icon_close_warning">Đổi biểu tượng sẽ đóng ứng dụng. Hãy mở lại từ biểu tượng mới. Bạn có chắc không?</string>
+    <string name="spotlight">Gợi ý cho bạn</string>
+    <string name="player_art_radius">Bo góc ảnh bìa</string>
+    <string name="player_backdrop_blur">Độ mờ nền</string>
+    <string name="player_plain_controls">Nút phát tối giản</string>
+    <string name="player_reset_appearance">Đặt lại giao diện</string>
 </resources>

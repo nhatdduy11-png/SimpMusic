@@ -37,7 +37,7 @@ internal fun PlayerArtworkBackdrop(
                 bitmap = artwork,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize().blur(64.dp, BlurredEdgeTreatment.Rectangle),
+                modifier = Modifier.matchParentSize().blur(playerBlurRadius().dp, BlurredEdgeTreatment.Rectangle),
             )
         }
         Box(Modifier.matchParentSize().background(PlayerScrim))

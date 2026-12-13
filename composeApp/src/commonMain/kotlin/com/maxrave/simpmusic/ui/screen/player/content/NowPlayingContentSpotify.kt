@@ -133,6 +133,10 @@ import com.maxrave.simpmusic.ui.component.LyricsView
 import com.maxrave.simpmusic.ui.component.PlayPauseButton
 import com.maxrave.simpmusic.ui.component.PlayerArtworkBackdrop
 import com.maxrave.simpmusic.ui.component.PlayerControlLayout
+import com.maxrave.simpmusic.ui.component.PlayerTools
+import com.maxrave.simpmusic.ui.component.PlayerToolsSheet
+import com.maxrave.simpmusic.ui.component.plainTransport
+import com.maxrave.simpmusic.ui.component.playerCoverRadius
 import com.maxrave.simpmusic.ui.component.ValueSlider
 import com.maxrave.simpmusic.ui.component.hasTiming
 import com.maxrave.simpmusic.ui.component.lyrics.ShareLyricsSheet
@@ -213,6 +217,7 @@ fun NowPlayingContentSpotify(
     actions: NowPlayingContentActions,
 ) {
     val screenInfo = getScreenSizeInfo()
+    val coverShape = RoundedCornerShape(playerCoverRadius().dp)
 
     val localDensity = LocalDensity.current
     val uriHandler = LocalUriHandler.current
@@ -511,7 +516,7 @@ fun NowPlayingContentSpotify(
                                                     .background(Color.Transparent)
                                                     .shadow(
                                                         elevation = 3.dp,
-                                                        shape = ArtworkShape,
+                                                        shape = coverShape,
                                                         spotColor =
                                                             state.spotShadowColor.copy(
                                                                 alpha = 0.6f,
@@ -559,7 +564,7 @@ fun NowPlayingContentSpotify(
                                                             },
                                                         ).background(Color.Transparent)
                                                         .clip(
-                                                            ArtworkShape,
+                                                            coverShape,
                                                         ).alpha(
                                                             if (!state.screenData.isVideo || !state.shouldShowVideo) 1f else 0f,
                                                         ),
@@ -582,7 +587,7 @@ fun NowPlayingContentSpotify(
                                                 modifier =
                                                     Modifier
                                                         .aspectRatio(state.videoAspectRatio)
-                                                        .clip(ArtworkShape)
+                                                        .clip(coverShape)
                                                         .background(Color.Black),
                                             ) {
                                                 Box(Modifier.fillMaxSize()) {
@@ -738,7 +743,7 @@ fun NowPlayingContentSpotify(
                                                     .background(Color.Transparent)
                                                     .shadow(
                                                         elevation = 3.dp,
-                                                        shape = ArtworkShape,
+                                                        shape = coverShape,
                                                         spotColor = Color.Black.copy(alpha = 0.4f),
                                                         ambientColor = Color.Transparent,
                                                     ),
@@ -772,7 +777,7 @@ fun NowPlayingContentSpotify(
                                                         .padding(3.dp)
                                                         .fillMaxWidth()
                                                         .aspectRatio(1f)
-                                                        .clip(ArtworkShape),
+                                                        .clip(coverShape),
                                             )
                                         }
                                     }
@@ -1773,6 +1778,10 @@ internal fun NowPlayingTrackInfoRow(
     actions: NowPlayingContentActions,
     showCanvasThumbnail: Boolean = true,
 ) {
+    var audioOpen by remember { mutableStateOf(false) }
+    if (audioOpen) {
+        PlayerToolsSheet(PlayerTools.Audio, state.screenData.thumbnailURL) { audioOpen = false }
+    }
     Row(
         modifier =
             Modifier
@@ -1827,6 +1836,18 @@ internal fun NowPlayingTrackInfoRow(
                 state = artistRowState,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                state.audioQualityLabel?.let { quality ->
+                    item {
+                        Text(
+                            text = quality,
+                            style = typo().labelSmall,
+                            color = Color.White,
+                            modifier = Modifier.padding(end = 8.dp).smokedGlass()
+                                .clickable(enabled = getPlatform() != Platform.iOS) { audioOpen = true }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                }
                 item(state.screenData.isExplicit) {
                     AnimatedVisibility(visible = state.screenData.isExplicit) {
                         ExplicitBadge(
@@ -2097,6 +2118,7 @@ internal fun ColumnScope.SpotifyPlaybackControls(
     // Control Button Layout
     PlayerControlLayout(
         state.controllerState,
+        plainPlayPause = plainTransport(),
     ) {
         actions.onUIEvent(it)
     }

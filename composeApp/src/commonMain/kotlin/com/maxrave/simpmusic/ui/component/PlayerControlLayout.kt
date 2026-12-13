@@ -41,7 +41,7 @@ fun PlayerControlLayout(
     controllerState: ControlState,
     isSmallSize: Boolean = false,
     // Bare ▶ / ⏸ glyphs instead of the disc-enclosed PlayCircle/PauseCircle pair.
-    // The desktop capsule asks for these; Now Playing keeps the discs.
+    // Used by the desktop capsule and the minimal Classic transport.
     plainPlayPause: Boolean = false,
     // The capsule already pads its own edges; stacking this 20dp on top of that
     // read as a hole at both ends of the transport cluster.

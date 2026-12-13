@@ -548,8 +548,10 @@ fun Content.homeCardAspectRatio(): Float {
     return if (!opensPage && wide) 16f / 9f else 1f
 }
 
-internal fun Content.playRadio(viewModel: BaseViewModel) {
-    val firstQueue: Track = toTrack()
+internal fun Content.playRadio(viewModel: BaseViewModel) = toTrack().playRadio(viewModel)
+
+internal fun Track.playRadio(viewModel: BaseViewModel) {
+    val firstQueue = this
     viewModel.setQueueData(
         QueueData.Data(
             listTracks = arrayListOf(firstQueue),

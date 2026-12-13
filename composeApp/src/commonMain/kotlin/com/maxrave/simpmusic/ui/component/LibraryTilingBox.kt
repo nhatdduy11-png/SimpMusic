@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
@@ -43,6 +45,9 @@ import com.maxrave.simpmusic.ui.component.taste.libraryCardColor
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
 import com.maxrave.simpmusic.ui.screen.library.LibraryDynamicPlaylistType
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
+import com.maxrave.simpmusic.ui.theme.GlassAccent
+import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
+import com.maxrave.simpmusic.ui.theme.glassPress
 import com.maxrave.simpmusic.ui.theme.typo
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -172,12 +177,13 @@ private fun WideCard(
 ) {
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(132.dp),
+        modifier = Modifier.fillMaxWidth().glassPress(),
         shape = CardShape,
         colors = CardDefaults.cardColors(containerColor = container),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp).height(132.dp),
+            modifier = Modifier.fillMaxWidth().collectionTint(featured = title == Res.string.favorite)
+                .padding(horizontal = 16.dp).height(110.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).padding(end = 14.dp)) {
@@ -200,12 +206,12 @@ private fun WideCard(
             SleeveFan(
                 thumbnails = preview?.thumbnails,
                 slots = 3,
-                sleeve = 74.dp,
-                spread = 40.dp,
+                sleeve = 64.dp,
+                spread = 32.dp,
                 tilt = 11f,
                 round = false,
                 ring = container,
-                modifier = Modifier.size(width = 150.dp, height = 110.dp),
+                modifier = Modifier.size(width = 130.dp, height = 100.dp),
             )
         }
     }
@@ -223,11 +229,11 @@ private fun CollectionCard(
 ) {
     Card(
         onClick = onClick,
-        modifier = modifier.height(118.dp),
+        modifier = modifier.height(118.dp).glassPress(),
         shape = CardShape,
         colors = CardDefaults.cardColors(containerColor = container),
     ) {
-        Box(Modifier.fillMaxWidth().height(118.dp)) {
+        Box(Modifier.fillMaxWidth().height(118.dp).collectionTint()) {
             SleeveFan(
                 thumbnails = preview?.thumbnails,
                 slots = 2,
@@ -245,7 +251,7 @@ private fun CollectionCard(
             Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
                 Text(
                     text = stringResource(title),
-                    style = typo().labelSmall,
+                    style = typo().labelLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -337,4 +343,12 @@ private fun EmptySleeve(
     )
 }
 
-private val CardShape = RoundedCornerShape(20.dp)
+@Composable
+private fun Modifier.collectionTint(featured: Boolean = false): Modifier {
+    val accent = if (LocalIsDarkTheme.current) GlassAccent else MaterialTheme.colorScheme.primary
+    return background(
+        Brush.linearGradient(listOf(accent.copy(alpha = if (featured) 0.22f else 0.075f), Color.Transparent)),
+    ).border(1.dp, accent.copy(alpha = 0.1f), CardShape)
+}
+
+private val CardShape = RoundedCornerShape(22.dp)

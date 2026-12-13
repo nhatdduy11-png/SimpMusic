@@ -1282,4 +1282,9 @@
     <string name="recognize_history">Recognized songs</string>
     <string name="recognize_history_empty">Songs you recognize are kept here</string>
     <string name="episode_time_left">%1$s left</string>
+    <string name="spotlight">In the spotlight</string>
+    <string name="player_art_radius">Cover corners</string>
+    <string name="player_backdrop_blur">Background blur</string>
+    <string name="player_plain_controls">Minimal playback buttons</string>
+    <string name="player_reset_appearance">Reset appearance</string>
 </resources>

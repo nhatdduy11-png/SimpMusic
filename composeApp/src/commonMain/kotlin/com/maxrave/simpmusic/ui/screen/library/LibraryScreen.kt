@@ -75,6 +75,7 @@ import com.maxrave.simpmusic.ui.component.CreateLocalPlaylistSheet
 import com.maxrave.simpmusic.ui.component.EndOfPage
 import com.maxrave.simpmusic.ui.component.GridLibraryPlaylist
 import com.maxrave.simpmusic.ui.component.LibraryItem
+import com.maxrave.simpmusic.ui.component.LibrarySearch
 import com.maxrave.simpmusic.ui.component.LibraryItemState
 import com.maxrave.simpmusic.ui.component.LibraryItemType
 import com.maxrave.simpmusic.ui.component.LibraryTilingBox
@@ -287,6 +288,9 @@ fun LibraryScreen(
                             ),
                         state = state,
                     ) {
+                        item(key = "library-search") {
+                            LibrarySearch(navController, viewModel, nowPlaying)
+                        }
                         item {
                             // Replay Mix is ranked from playback_event, which local tracking fills.
                             LibraryTilingBox(
@@ -466,7 +470,7 @@ fun LibraryScreen(
             title = {
                 Text(
                     text = stringResource(Res.string.library),
-                    style = typo().titleMedium,
+                    style = typo().headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
             },

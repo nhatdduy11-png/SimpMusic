@@ -98,6 +98,7 @@ import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.LyricText
 import com.maxrave.simpmusic.ui.component.ExplicitBadge
 import com.maxrave.simpmusic.ui.component.PlayerArtworkBackdrop
+import com.maxrave.simpmusic.ui.component.playerCoverRadius
 import com.maxrave.simpmusic.ui.component.heartBurst
 import com.maxrave.simpmusic.ui.component.rememberHeartBurstState
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
@@ -219,6 +220,7 @@ private fun NowPlayingM3ExpressiveLayout(
     actions: NowPlayingContentActions,
 ) {
     val screenInfo = getScreenSizeInfo()
+    val coverRadius = playerCoverRadius()
     val localDensity = LocalDensity.current
     val colorScheme = MaterialTheme.colorScheme
 
@@ -323,6 +325,7 @@ private fun NowPlayingM3ExpressiveLayout(
                             state = state,
                             actions = actions,
                             page = page,
+                            coverRadius = coverRadius,
                             topAppBarHeightDp = topAppBarHeightDp,
                             middleLayoutPaddingDp = middleLayoutPaddingDp,
                             showHideFullscreenOverlay = showHideFullscreenOverlay,

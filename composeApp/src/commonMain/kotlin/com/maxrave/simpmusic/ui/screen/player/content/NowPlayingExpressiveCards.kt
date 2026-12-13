@@ -142,9 +142,6 @@ import simpmusic.composeapp.generated.resources.view_count
 // Shared shape for the below-the-fold tonal cards.
 private val ExpressiveCardShape = RoundedCornerShape(20.dp)
 
-// Artwork card corner radius — the signature shape of the "Tonal pills" design.
-private val ArtworkCardShape = RoundedCornerShape(28.dp)
-
 /**
  * Width / height of the slot the artwork card takes in the column: the video's own shape while
  * one plays, capped at square so a tall video is never taller than a song's card. The one
@@ -170,6 +167,7 @@ internal fun ExpressiveArtworkCardPage(
     state: NowPlayingContentState,
     actions: NowPlayingContentActions,
     page: Int,
+    coverRadius: Int,
     topAppBarHeightDp: Int,
     middleLayoutPaddingDp: Int,
     showHideFullscreenOverlay: Boolean,
@@ -311,7 +309,7 @@ internal fun ExpressiveArtworkCardPage(
                         .aspectRatio(state.expressiveCardSlotRatio())
                         .wrapContentSize()
                         .aspectRatio(cardAspectRatio)
-                        .clip(ArtworkCardShape)
+                        .clip(RoundedCornerShape(coverRadius.dp))
                         .background(colorScheme.surfaceContainer),
             ) {
                 if (isCurrentArtworkPage) {
