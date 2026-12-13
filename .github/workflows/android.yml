@@ -21,6 +21,13 @@ on:
       - '.github/FUNDING.yml'
       - '.github/ISSUE_TEMPLATE/**'
 
+# Only expose a boolean to the build steps. The signing action receives the actual inputs.
+env:
+  CAN_SIGN: >-
+    ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        && secrets.SIGNING_KEY != '' && secrets.ALIAS != ''
+        && secrets.KEY_STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -66,16 +73,16 @@ jobs:
         run: ./gradlew androidApp:assembleRelease
 
       - name: Check build-tools version
+        if: env.CAN_SIGN == 'true'
         shell: bash
         run: |
           BUILD_TOOL_VERSION=$(ls /usr/local/lib/android/sdk/build-tools/ | tail -n 1)
           echo "BUILD_TOOL_VERSION=$BUILD_TOOL_VERSION" >> $GITHUB_ENV
           echo Last build tool version is: $BUILD_TOOL_VERSION
 
-      # A pull request from a fork gets no secrets, so it only checks that the APK builds.
       - uses: kevin-david/zipalign-sign-android-release@v2
         id: sign_app
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        if: env.CAN_SIGN == 'true'
         with:
           releaseDirectory: androidApp/build/outputs/apk/release
           signingKeyBase64: ${{ secrets.SIGNING_KEY }}
@@ -92,6 +99,15 @@ jobs:
         with:
           name: app
           path: androidApp/build/outputs/apk/release/*-signed.apk
+          if-no-files-found: error
+
+      - name: Upload unsigned APKs (no signing configuration)
+        if: env.CAN_SIGN != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-unsigned
+          path: androidApp/build/outputs/apk/release/*-unsigned.apk
+          if-no-files-found: error
 
   # SimpMusic for vivo (vivoAndroidApp, com.spotify.music), same Full build as above.
   build-vivo:
@@ -138,16 +154,16 @@ jobs:
         run: ./gradlew vivoAndroidApp:assembleRelease
 
       - name: Check build-tools version
+        if: env.CAN_SIGN == 'true'
         shell: bash
         run: |
           BUILD_TOOL_VERSION=$(ls /usr/local/lib/android/sdk/build-tools/ | tail -n 1)
           echo "BUILD_TOOL_VERSION=$BUILD_TOOL_VERSION" >> $GITHUB_ENV
           echo Last build tool version is: $BUILD_TOOL_VERSION
 
-      # A pull request from a fork gets no secrets, so it only checks that the APK builds.
       - uses: kevin-david/zipalign-sign-android-release@v2
         id: sign_app
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        if: env.CAN_SIGN == 'true'
         with:
           releaseDirectory: vivoAndroidApp/build/outputs/apk/release
           signingKeyBase64: ${{ secrets.SIGNING_KEY }}
@@ -164,3 +180,12 @@ jobs:
         with:
           name: app-vivo
           path: vivoAndroidApp/build/outputs/apk/release/*-signed.apk
+          if-no-files-found: error
+
+      - name: Upload unsigned APKs (no signing configuration)
+        if: env.CAN_SIGN != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-vivo-unsigned
+          path: vivoAndroidApp/build/outputs/apk/release/*-unsigned.apk
+          if-no-files-found: error
