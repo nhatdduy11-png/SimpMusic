@@ -1,6 +1,8 @@
 package com.maxrave.simpmusic.ui.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -66,14 +68,16 @@ import simpmusic.composeapp.generated.resources.songs
 @Composable
 internal fun LibrarySearch(navController: NavController, player: LibraryViewModel, playingId: String?) {
     var open by rememberSaveable { mutableStateOf(false) }
+    val phone = LocalPhonePlayer.current != null
     val hint = stringResource(Res.string.search_in_your_library)
     Row(
-        Modifier.padding(horizontal = 10.dp, vertical = 4.dp).fillMaxWidth().smokedGlass()
+        Modifier.padding(horizontal = if (phone) 16.dp else 10.dp, vertical = 4.dp).fillMaxWidth()
+            .then(if (phone) Modifier.clip(CircleShape).background(Color(0xFF19191C)) else Modifier.smokedGlass())
             .clickable { open = true }.padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(SimpIcons.Search, null, tint = GlassAccent)
+        Icon(SimpIcons.Search, null, tint = if (phone) Color.LightGray else GlassAccent)
         Text(hint, style = typo().bodyMedium, color = Color.White)
     }
     if (!open) return

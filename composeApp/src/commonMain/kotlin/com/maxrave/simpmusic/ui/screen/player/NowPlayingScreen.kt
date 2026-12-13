@@ -86,6 +86,10 @@ import com.maxrave.domain.utils.YouTubeLikeStatus
 import com.maxrave.domain.utils.toSongEntity
 import com.maxrave.simpmusic.ui.component.NowPlayingBottomSheet
 import com.maxrave.simpmusic.ui.component.QueueBottomSheet
+import com.maxrave.simpmusic.ui.component.IMMERSIVE_STYLE
+import com.maxrave.simpmusic.ui.component.LocalPhonePlayer
+import com.maxrave.simpmusic.ui.component.currentPlayerStyle
+import com.maxrave.simpmusic.ui.screen.player.content.ImmersivePlayer
 import com.maxrave.simpmusic.ui.component.QueuePosition
 import com.maxrave.simpmusic.ui.component.VoteLyricsDialog
 import com.maxrave.simpmusic.ui.component.YouTubeDislikeState
@@ -208,9 +212,7 @@ fun NowPlayingScreenContent(
         .collectAsStateWithLifecycle(initialValue = false)
 
     // Which Now Playing style renders the content layer (Settings → Now Playing style).
-    val nowPlayingStyle by sharedViewModel
-        .getNowPlayingStyle()
-        .collectAsStateWithLifecycle(initialValue = DataStoreManager.NOW_PLAYING_STYLE_SPOTIFY)
+    val nowPlayingStyle = currentPlayerStyle(sharedViewModel)
 
     // Artwork Pager state — Spotify-style horizontal swipe between queue tracks.
     // The pager wraps the Canvas + Thumbnail layers. Controller layout below stays fixed.
@@ -992,6 +994,11 @@ fun NowPlayingScreenContent(
         )
     }
 
+    val phone = LocalPhonePlayer.current
+    if (phone != null && nowPlayingStyle == IMMERSIVE_STYLE) {
+        ImmersivePlayer(state, actions, phone)
+        return
+    }
     when (nowPlayingStyle) {
         DataStoreManager.NOW_PLAYING_STYLE_M3_EXPRESSIVE ->
             NowPlayingContentM3Expressive(

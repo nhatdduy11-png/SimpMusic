@@ -87,6 +87,7 @@ import simpmusic.composeapp.generated.resources.now_playing_style_spotify
 import simpmusic.composeapp.generated.resources.player_art_radius
 import simpmusic.composeapp.generated.resources.player_backdrop_blur
 import simpmusic.composeapp.generated.resources.player_plain_controls
+import simpmusic.composeapp.generated.resources.phone_immersive
 import simpmusic.composeapp.generated.resources.player_reset_appearance
 import simpmusic.composeapp.generated.resources.requires_android_12
 import kotlin.math.roundToInt
@@ -166,9 +167,9 @@ private fun PlayerStyleEditor(artwork: String?) {
     val shared = koinInject<SharedViewModel>()
     val store = koinInject<DataStoreManager>()
     val scope = rememberCoroutineScope()
-    val style by remember(shared) { shared.getNowPlayingStyle() }
-        .collectAsStateWithLifecycle(DataStoreManager.NOW_PLAYING_STYLE_SPOTIFY)
-    val choices = listOf(
+    val style = currentPlayerStyle(shared)
+    val choices = listOfNotNull(
+        (IMMERSIVE_STYLE to Res.string.phone_immersive).takeIf { LocalPhonePlayer.current != null },
         DataStoreManager.NOW_PLAYING_STYLE_SPOTIFY to Res.string.now_playing_style_spotify,
         DataStoreManager.NOW_PLAYING_STYLE_M3_EXPRESSIVE to Res.string.now_playing_style_m3_expressive,
         DataStoreManager.NOW_PLAYING_STYLE_APPLE_MUSIC to Res.string.now_playing_style_apple_music,
@@ -277,7 +278,7 @@ private fun ToolSwitch(label: String, checked: Boolean, onChange: (Boolean) -> U
 }
 
 @Composable
-private fun AudioControls(viewModel: SettingsViewModel = koinViewModel()) {
+internal fun AudioControls(viewModel: SettingsViewModel = koinViewModel()) {
     LaunchedEffect(viewModel) {
         viewModel.getEqualizer()
         viewModel.getAudioEffects()

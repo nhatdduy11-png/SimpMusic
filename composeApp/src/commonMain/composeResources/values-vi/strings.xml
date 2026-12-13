@@ -1200,4 +1200,21 @@
     <string name="player_backdrop_blur">Độ mờ nền</string>
     <string name="player_plain_controls">Nút phát tối giản</string>
     <string name="player_reset_appearance">Đặt lại giao diện</string>
+    <string name="phone_profile">Hồ sơ</string>
+    <string name="phone_immersive">Tràn viền</string>
+    <string name="phone_audio_lab">Audio Lab</string>
+    <string name="transport_pause">Tạm dừng</string>
+    <string name="transport_play">Phát</string>
+    <string name="transport_next">Bài tiếp theo</string>
+    <string name="transport_previous">Bài trước</string>
+    <string name="phone_view">Xem</string>
+    <string name="phone_for_you">Nghệ sĩ gợi ý</string>
+    <string name="phone_recent">Đã phát gần đây</string>
+    <string name="phone_collapse">Thu gọn</string>
+    <string name="phone_live">Trực tiếp</string>
+    <string name="phone_sound">Hiệu ứng âm thanh</string>
+    <string name="phone_cache">Bộ nhớ đệm</string>
+    <string name="phone_downloads">Đã tải</string>
+    <string name="phone_subtitles">Phụ đề</string>
+    <string name="phone_fullscreen">Toàn màn hình</string>
 </resources>

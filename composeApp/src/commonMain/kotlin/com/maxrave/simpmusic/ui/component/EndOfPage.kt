@@ -25,7 +25,7 @@ fun EndOfPage(withoutCredit: Boolean = false) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(280.dp),
+                .height(if (LocalPhonePlayer.current != null) 100.dp else 280.dp),
         contentAlignment = Alignment.TopCenter,
     ) {
         if (!withoutCredit) {

@@ -138,6 +138,9 @@ import com.maxrave.simpmusic.ui.component.BlogPromoDialog
 import com.maxrave.simpmusic.ui.component.CenterLoadingBox
 import com.maxrave.simpmusic.ui.component.Chip
 import com.maxrave.simpmusic.ui.component.CreateActions
+import com.maxrave.simpmusic.ui.component.LocalPhonePlayer
+import com.maxrave.simpmusic.ui.icon.PlayArrow
+import androidx.compose.foundation.layout.statusBarsPadding
 import com.maxrave.simpmusic.ui.component.DropdownButton
 import com.maxrave.simpmusic.ui.component.EndOfPage
 import com.maxrave.simpmusic.ui.component.ExpandableChip
@@ -284,6 +287,7 @@ fun HomeScreen(
     val scrollState = rememberLazyListState()
     val isScrollingUp by scrollState.isScrollingUp()
     val accountInfo by viewModel.accountInfo.collectAsStateWithLifecycle()
+    val phone = LocalPhonePlayer.current != null
     val homeData by viewModel.homeItemList.collectAsStateWithLifecycle()
     // Any shelf YouTube heads with the listener's own avatar over its title (Listen again is one of
     // several). Home's header already shows the avatar, so those shelves drop it and keep their name
@@ -791,11 +795,16 @@ fun HomeScreen(
                         state = scrollState,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        if (phone) {
+                            item(key = "featured-artists") {
+                                HomeSpotlight(homeShelves, navController, viewModel)
+                            }
+                        }
                         itemsIndexed(homeShelves, key = { _, item ->
                             item.hashCode().toString() + (mainHomeThumbnail ?: "nothumb")
                         }) { index, item ->
                             Box {
-                                if (index == 0) {
+                                if (index == 0 && !phone) {
                                     Box(
                                         modifier =
                                             Modifier
@@ -860,7 +869,7 @@ fun HomeScreen(
                                         Modifier
                                             .padding(horizontal = 15.dp),
                                 ) {
-                                    if (index == 0) {
+                                    if (index == 0 && !phone) {
                                         // The header's own height plus 8dp, so the first section does not
                                         // sit right under the chips.
                                         Spacer(
@@ -1059,7 +1068,41 @@ fun HomeScreen(
         // Spotify's header: the avatar, the chips and Create on one row, with no app bar. At the
         // top of the page it sits straight on the artwork glow; once the page scrolls under it, the blurred
         // bar fades in behind it.
-        AnimatedContent(
+        if (phone) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(if (atTop) Color.Transparent else Color.Black.copy(alpha = 0.94f))
+                    .statusBarsPadding().height(60.dp).padding(horizontal = 18.dp)
+                    .onGloballyPositioned { topAppBarHeightPx = it.size.height },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Box {
+                    Icon(
+                        SimpIcons.PlayArrow, stringResource(Res.string.mood),
+                        Modifier.size(44.dp).clickable { moodExpanded = true }.padding(4.dp), tint = Color.White,
+                    )
+                    DropdownMenu(expanded = moodExpanded, onDismissRequest = { moodExpanded = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(Res.string.all)) }, onClick = {
+                            moodExpanded = false
+                            viewModel.setParams(null)
+                        })
+                        homeMoods.forEach { (label, value) ->
+                            DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
+                                moodExpanded = false
+                                viewModel.setParams(value)
+                            })
+                        }
+                    }
+                }
+                params?.let { selected ->
+                    homeMoods.find { it.second == selected }?.let {
+                        Text(stringResource(it.first), color = Color.White, style = typo().titleMedium)
+                    }
+                }
+                HomeAccountButton(accountInfo?.first, accountInfo?.second, navController)
+            }
+        } else AnimatedContent(
             targetState = atTop,
             transitionSpec = {
                 fadeIn(tween(300)).togetherWith(fadeOut(tween(300)))

@@ -53,6 +53,14 @@ fun Chip(
     compact: Boolean = false,
     onClick: () -> Unit,
 ) {
+    if (LocalPhonePlayer.current != null && (backdrop != null || compact)) {
+        ChipBody(
+            text = text, selected = isSelected, containerColor = Color(0xFF19191C),
+            labelColor = Color.LightGray, borderColor = Color.Transparent,
+            compact = true, onClick = onClick,
+        )
+        return
+    }
     val glassOn = LocalLiquidGlassEnabled.current
     val glassBackdrop = backdrop?.takeIf { glassOn && !isSelected }
     ChipFrame(isAnimated = isAnimated && isSelected) {
@@ -229,12 +237,12 @@ private fun ChipBody(
             colors =
                 FilterChipDefaults.elevatedFilterChipColors(
                     containerColor = containerColor,
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedContainerColor = if (LocalPhonePlayer.current != null) Color(0xFF3D3D42) else MaterialTheme.colorScheme.primary,
                     labelColor = labelColor,
                     // `primary` is a pale #B2C5FF on the dark theme, so the label has to be its
                     // matching `on` token — a hand-picked white would read on one theme and
                     // vanish on the other.
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedLabelColor = if (LocalPhonePlayer.current != null) Color.White else MaterialTheme.colorScheme.onPrimary,
                 ),
             onClick = onClick,
             label = {

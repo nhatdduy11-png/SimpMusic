@@ -1287,4 +1287,21 @@
     <string name="player_backdrop_blur">Background blur</string>
     <string name="player_plain_controls">Minimal playback buttons</string>
     <string name="player_reset_appearance">Reset appearance</string>
+    <string name="phone_profile">Profile</string>
+    <string name="phone_immersive">Edge to edge</string>
+    <string name="phone_audio_lab">Audio Lab</string>
+    <string name="transport_pause">Pause</string>
+    <string name="transport_play">Play</string>
+    <string name="transport_next">Next track</string>
+    <string name="transport_previous">Previous track</string>
+    <string name="phone_view">View</string>
+    <string name="phone_for_you">Artist spotlight</string>
+    <string name="phone_recent">Recently played</string>
+    <string name="phone_collapse">Collapse</string>
+    <string name="phone_live">Live</string>
+    <string name="phone_sound">Sound effects</string>
+    <string name="phone_cache">Cached</string>
+    <string name="phone_downloads">Downloads</string>
+    <string name="phone_subtitles">Subtitles</string>
+    <string name="phone_fullscreen">Fullscreen</string>
 </resources>

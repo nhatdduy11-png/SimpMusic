@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.aspectRatio
+import com.maxrave.simpmusic.ui.theme.glassPress
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -173,6 +175,8 @@ import simpmusic.composeapp.generated.resources.podcasts
 import simpmusic.composeapp.generated.resources.recognize_song
 import simpmusic.composeapp.generated.resources.retry
 import simpmusic.composeapp.generated.resources.search_for
+import simpmusic.composeapp.generated.resources.search
+import com.maxrave.simpmusic.ui.component.LocalPhonePlayer
 import simpmusic.composeapp.generated.resources.search_for_songs_artists_albums_playlists_and_more
 import simpmusic.composeapp.generated.resources.song
 import simpmusic.composeapp.generated.resources.videos
@@ -185,6 +189,7 @@ fun SearchScreen(
     sharedViewModel: SharedViewModel = koinInject(),
     navController: NavController,
 ) {
+    val phone = LocalPhonePlayer.current != null
     val uriHandler = LocalUriHandler.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -666,7 +671,7 @@ fun SearchScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            item(span = { GridItemSpan(maxLineSpan) }) {
+                            if (!phone) item(span = { GridItemSpan(maxLineSpan) }) {
                                 Column(
                                     modifier =
                                         Modifier
@@ -700,7 +705,7 @@ fun SearchScreen(
                             mood.sections.forEachIndexed { index, section ->
                                 // First section runs straight on from the header block above it,
                                 // so its own heading would just be a second title in a row.
-                                if (index > 0) {
+                                if (phone || index > 0) {
                                     item(span = { GridItemSpan(maxLineSpan) }) {
                                         Text(
                                             // Section titles come from YouTube already localised,
@@ -830,7 +835,26 @@ fun SearchScreen(
                                                             ),
                                                         state = resultsState,
                                                     ) {
-                                                        items(currentResults) { result ->
+                                                        val grid = phone && when (searchScreenState.searchType) {
+                                                            SearchType.ALBUMS, SearchType.ARTISTS, SearchType.PLAYLISTS,
+                                                            SearchType.FEATURED_PLAYLISTS, SearchType.PODCASTS -> true
+                                                            else -> false
+                                                        }
+                                                        if (grid) {
+                                                            items((currentResults.size + 1) / 2) { row ->
+                                                                Row(
+                                                                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                                                ) {
+                                                                    repeat(2) { column ->
+                                                                        Box(Modifier.weight(1f)) {
+                                                                            val result = currentResults.getOrNull(row * 2 + column)
+                                                                            if (result != null) SearchCoverTile(result, navController)
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        } else items(currentResults) { result ->
                                                             when (result) {
                                                                 is SongsResult -> {
                                                                     SongFullWidthItems(
@@ -959,7 +983,7 @@ fun SearchScreen(
                                                             }
                                                         }
                                                         // Space at bottom to account for bottom navigation and mini player
-                                                        item { Spacer(modifier = Modifier.height(150.dp)) }
+                                                        if (!phone) item { Spacer(modifier = Modifier.height(150.dp)) }
                                                     }
                                                     VerticalScrollBar(
                                                         scrollState = resultsState,
@@ -1079,6 +1103,13 @@ fun SearchScreen(
                 // the status bar once, for the whole stack. Leaving it on either child reserves it
                 // a second time — which is the slab of padding this screen used to show.
                 windowInsets = WindowInsets(0),
+            )
+        }
+        AnimatedVisibility(visible = phone && !isFocused && searchText.isEmpty() && !selectionState.isActive) {
+            Text(
+                stringResource(Res.string.search), style = typo().headlineLarge,
+                color = Color.White, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 18.dp, bottom = 6.dp),
             )
         }
         // Search Bar with Animated Placeholder
@@ -1207,7 +1238,7 @@ fun SearchScreen(
                     .onFocusChanged {
                         isFocused = it.isFocused
                     }.padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(8.dp),
+            shape = if (phone) CircleShape else RoundedCornerShape(8.dp),
             // See the note on SongSelectionTopAppBar above — the Column owns the status-bar inset.
             windowInsets = WindowInsets(0),
             content = {},
@@ -1381,4 +1412,47 @@ enum class SearchUIType {
     SEARCH_HISTORY,
     SEARCH_SUGGESTIONS,
     SEARCH_RESULTS,
+}
+
+@Composable
+private fun SearchCoverTile(result: Any, nav: NavController) {
+    val title: String
+    val summary: String
+    val image: String?
+    val destination: Any
+    when (result) {
+        is AlbumsResult -> {
+            title = result.title
+            summary = result.artists.joinToString(", ") { it.name }
+            image = result.thumbnails.maxByOrNull { it.width }?.url
+            destination = AlbumDestination(result.browseId)
+        }
+        is ArtistsResult -> {
+            title = result.artist
+            summary = stringResource(Res.string.artists)
+            image = result.thumbnails.maxByOrNull { it.width }?.url
+            destination = ArtistDestination(result.browseId)
+        }
+        is PlaylistsResult -> {
+            title = result.title
+            summary = result.author
+            image = result.thumbnails.maxByOrNull { it.width }?.url
+            destination = if (result.resultType == "Podcast") PodcastDestination(result.browseId) else PlaylistDestination(result.browseId)
+        }
+        else -> return
+    }
+    Column(Modifier.fillMaxWidth().glassPress().clickable { nav.navigate(destination) }) {
+        AsyncImage(
+            model = image,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            error = rememberHolderPainter(),
+            fallback = rememberHolderPainter(),
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                .clip(if (result is ArtistsResult) CircleShape else RoundedCornerShape(18.dp)),
+        )
+        Text(title, Modifier.padding(top = 8.dp), color = Color.White, style = typo().titleSmall,
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(summary, color = Color.LightGray, style = typo().bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }

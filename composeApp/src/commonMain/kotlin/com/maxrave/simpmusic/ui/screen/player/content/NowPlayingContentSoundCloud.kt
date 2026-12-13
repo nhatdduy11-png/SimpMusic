@@ -417,7 +417,7 @@ private fun NowPlayingSoundCloudLayout(
                             "soundCloudArtwork_${id}_$page"
                         },
                     ) { page ->
-                        SoundCloudArtwork(
+                        PlayerCoverPage(
                             state = state,
                             actions = actions,
                             showVideo = showVideo,
@@ -429,7 +429,7 @@ private fun NowPlayingSoundCloudLayout(
                     }
                 }
             } else {
-                SoundCloudArtwork(
+                PlayerCoverPage(
                     state = state,
                     actions = actions,
                     showVideo = showVideo,
@@ -803,12 +803,12 @@ private fun SoundCloudPlaybackStatus(state: NowPlayingContentState) = LeftToRigh
  * the app's seed colour for the whole video.
  */
 @Composable
-private fun SoundCloudArtwork(
+internal fun PlayerCoverPage(
     state: NowPlayingContentState,
     actions: NowPlayingContentActions,
     showVideo: Boolean,
     showSubtitle: Boolean,
-    lowerBlockHeight: IntState,
+    lowerBlockHeight: IntState? = null,
     modifier: Modifier = Modifier,
     page: Int? = null,
 ) {
@@ -869,26 +869,28 @@ private fun SoundCloudArtwork(
         // copy is fully transparent, so it leaves no seam (ArtistScreen's header does the same). It fades
         // with the cover, so a canvas or a video that takes over gets the scrim alone. Below Android 12
         // blur is a no-op and the copy matches the cover.
-        val scrim = MaterialTheme.colorScheme.scrim
-        val lowerBlur =
-            remember(lowerBlockHeight, scrim) {
-                Modifier
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        val lineY = lyricLineY(lowerBlockHeight.intValue)
-                        drawRect(
-                            brush = smoothScrimBrush(from = scrim.copy(alpha = 0f), to = scrim, startY = lineY - LOWER_FADE_BAND.toPx(), endY = lineY),
-                            blendMode = BlendMode.DstIn,
-                        )
-                    }.blur(LOWER_BLUR)
-            }
-        AsyncImage(
-            model = request,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().alpha(coverAlpha).then(lowerBlur),
-        )
+        if (lowerBlockHeight != null) {
+            val scrim = MaterialTheme.colorScheme.scrim
+            val lowerBlur =
+                remember(lowerBlockHeight, scrim) {
+                    Modifier
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            val lineY = lyricLineY(lowerBlockHeight.intValue)
+                            drawRect(
+                                brush = smoothScrimBrush(from = scrim.copy(alpha = 0f), to = scrim, startY = lineY - LOWER_FADE_BAND.toPx(), endY = lineY),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }.blur(LOWER_BLUR)
+                }
+            AsyncImage(
+                model = request,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().alpha(coverAlpha).then(lowerBlur),
+            )
+        }
         if (showCurrentVideo) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLowest)) {
                 // A frame of the video's own shape, as M3 Expressive and the Apple Music style give
@@ -897,7 +899,7 @@ private fun SoundCloudArtwork(
                 // the scrim, and Desktop letterboxed the picture across the whole card. The frame fits
                 // above the lower block, and stays centred in the card unless that would run it under.
                 val ratio = state.videoAspectRatio.takeIf { it > 0f } ?: (16f / 9)
-                val lowerBlock = with(LocalDensity.current) { lowerBlockHeight.intValue.toDp() }
+                val lowerBlock = with(LocalDensity.current) { (lowerBlockHeight?.intValue ?: 0).toDp() }
                 val zone = (maxHeight - lowerBlock).coerceAtLeast(0.dp)
                 val frameHeight = minOf(maxWidth / ratio, zone)
                 val frameTop = minOf((maxHeight - frameHeight) / 2, zone - frameHeight).coerceAtLeast(0.dp)

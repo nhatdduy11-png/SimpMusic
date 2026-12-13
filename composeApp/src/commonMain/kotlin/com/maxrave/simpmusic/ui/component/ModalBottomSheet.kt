@@ -9,6 +9,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.MarqueeAnimationMode
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -1008,6 +1009,7 @@ fun QueueBottomSheet(
     musicServiceHandler: MediaPlayerHandler = koinInject<MediaPlayerHandler>(),
     dataStoreManager: DataStoreManager = koinInject(),
 ) {
+    val phone = LocalPhonePlayer.current != null
     val coroutineScope = rememberCoroutineScope()
     val localDensity = LocalDensity.current
     val windowInsets = WindowInsets.systemBars
@@ -1095,7 +1097,7 @@ fun QueueBottomSheet(
             dragHandle = {},
             scrimColor = Color.Black.copy(alpha = .5f),
             sheetState = sheetState,
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier.fillMaxHeight(if (phone) 0.88f else 1f),
             contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
             shape = RectangleShape,
         ) {
@@ -1105,10 +1107,16 @@ fun QueueBottomSheet(
                         Modifier.padding(
                             top =
                                 with(localDensity) {
-                                    windowInsets.getTop(localDensity).toDp()
+                                    if (phone) 0.dp else windowInsets.getTop(localDensity).toDp()
                                 },
                         ),
                 ) {
+                    if (phone) {
+                        Box(
+                            Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp)
+                                .width(36.dp).height(4.dp).background(Color.Gray, RoundedCornerShape(2.dp)),
+                        )
+                    }
                     TopAppBar(
                         windowInsets = WindowInsets(0, 0, 0, 0),
                         colors =
@@ -1122,7 +1130,7 @@ fun QueueBottomSheet(
                                 verticalArrangement = Arrangement.Center,
                             ) {
                                 Text(
-                                    text = stringResource(Res.string.now_playing_upper),
+                                    text = stringResource(if (phone) Res.string.queue else Res.string.now_playing_upper),
                                     style = typo().bodyMedium,
                                     color = rememberSurfaceDarkColors().content,
                                 )
@@ -1164,7 +1172,7 @@ fun QueueBottomSheet(
                         },
                     )
 
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(if (phone) 4.dp else 20.dp))
                     Text(
                         text = stringResource(Res.string.now_playing),
                         style = typo().titleMedium,
@@ -1282,6 +1290,7 @@ fun QueueBottomSheet(
                                         SongFullWidthItems(
                                             track = track,
                                             isPlaying = track.videoId == songEntity?.videoId,
+                                            shouldShowDragHandle = phone,
                                             modifier =
                                                 Modifier
                                                     .fillMaxWidth(),
@@ -1338,7 +1347,12 @@ private fun PlayerSheetSurface(
     if (inPlayer) {
         ForceDarkContent {
             Column(
-                modifier = Modifier.padding(8.dp).then(modifier).smokedPanel(RoundedCornerShape(28.dp)),
+                modifier = if (LocalPhonePlayer.current != null) {
+                    modifier.clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(Color(0xFF141416))
+                        .navigationBarsPadding()
+                } else {
+                    Modifier.padding(8.dp).then(modifier).smokedPanel(RoundedCornerShape(28.dp))
+                },
                 content = content,
             )
         }

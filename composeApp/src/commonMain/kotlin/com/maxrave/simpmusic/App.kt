@@ -77,6 +77,7 @@ import com.maxrave.simpmusic.expect.ui.LocalAppBackdrop
 import com.maxrave.simpmusic.expect.ui.rememberBackdrop
 import com.maxrave.simpmusic.extension.copy
 import com.maxrave.simpmusic.ui.component.AppBottomNavigationBar
+import com.maxrave.simpmusic.ui.component.PhonePlayerHost
 import com.maxrave.simpmusic.ui.component.AppNavigationRail
 import com.maxrave.simpmusic.ui.component.DesktopSidebar
 import com.maxrave.simpmusic.ui.component.LiquidGlassAppBottomNavigationBar
@@ -581,6 +582,8 @@ fun App(
         // On Desktop the page is the panel: its colour is painted outside the recorded layer, and
         // colorScheme.background carries the seed's hue, which the glass's saturation boost brings out.
         val backdrop = rememberBackdrop(if (isDesktopShell) desktopPanel else MaterialTheme.colorScheme.background)
+        val phone = getPlatform() == Platform.Android && !isTablet
+        PhonePlayerHost(phone, isShowNowPlaylistScreen, navController, viewModel, { isShowNowPlaylistScreen = it }) {
         Scaffold(
             // Watches for userStarted without consuming anything. Dialogs and sheets are windows or
             // layers of their own, so a press inside one (closing the update dialog, say) does not count.
@@ -604,12 +607,11 @@ fun App(
                         enter = fadeIn() + slideInHorizontally(),
                         exit = fadeOut(),
                     ) {
-                        // The folding bar is implemented on Android and iOS. Compact Desktop
-                        // windows use the shared floating bars with either backdrop setting.
-                        val useFoldingBar = getPlatform() == Platform.Android || getPlatform() == Platform.iOS
+                        // Android and iOS host their own mini player with the platform bar.
+                        val usePlatformBar = getPlatform() == Platform.Android || getPlatform() == Platform.iOS
                         Column {
                             AnimatedVisibility(
-                                isShowMiniPlayer && !useFoldingBar,
+                                isShowMiniPlayer && !usePlatformBar,
                                 enter = fadeIn() + slideInHorizontally(),
                                 exit = fadeOut(),
                             ) {
@@ -635,7 +637,7 @@ fun App(
                                     },
                                 )
                             }
-                            if (useFoldingBar) {
+                            if (usePlatformBar) {
                                 LiquidGlassAppBottomNavigationBar(
                                     navController = navController,
                                     backdrop = backdrop,
@@ -919,7 +921,7 @@ fun App(
                     }
                 }
 
-                if (isShowNowPlaylistScreen && !isTabletLandscape) {
+                if (!phone && isShowNowPlaylistScreen && !isTabletLandscape) {
                     ForceDarkContent {
                         NowPlayingScreen(
                             navController = navController,
@@ -1173,5 +1175,6 @@ fun App(
                 }
             },
         )
+        }
     }
 }

@@ -54,6 +54,8 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.cached
+import simpmusic.composeapp.generated.resources.phone_cache
+import simpmusic.composeapp.generated.resources.phone_downloads
 import simpmusic.composeapp.generated.resources.downloaded
 import simpmusic.composeapp.generated.resources.favorite
 import simpmusic.composeapp.generated.resources.followed
@@ -81,7 +83,8 @@ fun LibraryTilingBox(
     replayMix: LibraryCollectionPreview? = null,
     showReplayMix: Boolean = false,
 ) {
-    val container = libraryCardColor()
+    val phone = LocalPhonePlayer.current != null
+    val container = if (phone) Color(0xFF141417) else libraryCardColor()
     val open = { type: LibraryDynamicPlaylistType ->
         navController.navigate(LibraryDynamicPlaylistDestination(type = type.toStringParams()))
     }
@@ -107,7 +110,7 @@ fun LibraryTilingBox(
     }
     val downloadedCard: @Composable (Modifier) -> Unit = { modifier ->
         CollectionCard(
-            title = Res.string.downloaded,
+            title = if (phone) Res.string.phone_downloads else Res.string.downloaded,
             preview = overview?.downloaded,
             countText = overview?.downloaded?.count?.let { pluralStringResource(Res.plurals.liked_songs_count, it, it) },
             round = false,
@@ -149,7 +152,7 @@ fun LibraryTilingBox(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 downloadedCard(Modifier.weight(1f))
                 CollectionCard(
-                    title = Res.string.cached,
+                    title = if (phone) Res.string.phone_cache else Res.string.cached,
                     preview = cached,
                     countText = cached?.count?.let { pluralStringResource(Res.plurals.liked_songs_count, it, it) },
                     round = false,
@@ -345,6 +348,7 @@ private fun EmptySleeve(
 
 @Composable
 private fun Modifier.collectionTint(featured: Boolean = false): Modifier {
+    if (LocalPhonePlayer.current != null && !featured) return this
     val accent = if (LocalIsDarkTheme.current) GlassAccent else MaterialTheme.colorScheme.primary
     return background(
         Brush.linearGradient(listOf(accent.copy(alpha = if (featured) 0.22f else 0.075f), Color.Transparent)),

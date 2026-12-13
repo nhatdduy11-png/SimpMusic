@@ -799,6 +799,21 @@ fun LyricsView(
                                 }
                             }
                         }
+                    } else if (LocalPhonePlayer.current != null && !allLinesCurrent) {
+                        // Animate the drawing, not the row measurements used by the timed scroll.
+                        val active = currentLineIndex < 0 || distanceFromCurrent == 0
+                        val focus by animateFloatAsState(
+                            targetValue = if (active || isDragging) 1f else 0f,
+                            animationSpec = tween(280), label = "lyric focus",
+                        )
+                        Box(Modifier.fillMaxWidth().graphicsLayer {
+                            alpha = 0.68f + 0.32f * focus
+                            scaleX = 0.93f + 0.07f * focus
+                            scaleY = scaleX
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                        }) {
+                            renderLine()
+                        }
                     } else {
                         renderLine()
                     }

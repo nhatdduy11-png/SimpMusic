@@ -9,6 +9,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.core.tween
+import com.maxrave.simpmusic.ui.component.LocalPhonePlayer
+import com.maxrave.simpmusic.ui.navigation.destination.home.ProfileDestination
+import com.maxrave.simpmusic.ui.navigation.destination.home.AudioLabDestination
+import com.maxrave.simpmusic.ui.screen.home.PhoneProfile
+import com.maxrave.simpmusic.ui.screen.home.AudioLab
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -42,8 +50,12 @@ internal inline fun <reified T : Any> NavGraphBuilder.screen(
     composable<T> { entry ->
         if (getPlatform() == Platform.Android) {
             // Predictive back scales the destination. Its background must move with it.
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                content(entry)
+            val darkPage = LocalPhonePlayer.current != null &&
+                (T::class == HomeDestination::class || T::class == SearchDestination::class || T::class == LibraryDestination::class)
+            if (darkPage) {
+                ForceDarkContent { Box(Modifier.fillMaxSize().background(Color.Black)) { content(entry) } }
+            } else {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content(entry) }
             }
         } else {
             content(entry)
@@ -63,23 +75,32 @@ fun AppNavigationGraph(
     showNowPlayingSheet: () -> Unit = {},
     onScrolling: (onTop: Boolean) -> Unit = {},
 ) {
+    val phone = LocalPhonePlayer.current != null
+    val pagePadding = if (phone) PaddingValues(top = innerPadding.calculateTopPadding()) else innerPadding
     NavHost(
         navController,
         startDestination = startDestination,
+        modifier = if (phone) Modifier.padding(bottom = innerPadding.calculateBottomPadding()) else Modifier,
         enterTransition = {
-            fadeIn() + slideInHorizontally { -it }
+            if (phone) fadeIn(tween(210)) + slideInHorizontally { it / 12 } else fadeIn() + slideInHorizontally { -it }
         },
         exitTransition = {
-            fadeOut() + slideOutHorizontally { it }
+            if (phone) fadeOut(tween(170)) else fadeOut() + slideOutHorizontally { it }
         },
         popEnterTransition = {
-            fadeIn() + slideInHorizontally { -it }
+            if (phone) fadeIn(tween(210)) + slideInHorizontally { -it / 12 } else fadeIn() + slideInHorizontally { -it }
         },
         popExitTransition = {
-            fadeOut() + slideOutHorizontally { it }
+            if (phone) fadeOut(tween(170)) else fadeOut() + slideOutHorizontally { it }
         },
     ) {
         // Bottom bar destinations
+        screen<ProfileDestination> {
+            ForceDarkContent { PhoneProfile(navController) }
+        }
+        screen<AudioLabDestination> {
+            ForceDarkContent { AudioLab(navController) }
+        }
         screen<HomeDestination> {
             HomeScreen(
                 onScrolling = onScrolling,
@@ -93,7 +114,7 @@ fun AppNavigationGraph(
         }
         screen<LibraryDestination> {
             LibraryScreen(
-                innerPadding = innerPadding,
+                innerPadding = pagePadding,
                 navController = navController,
                 onScrolling = onScrolling,
             )
@@ -101,7 +122,7 @@ fun AppNavigationGraph(
         // Only reachable as a tab while signed in to YouTube
         screen<MixForYouDestination> {
             MixForYouScreen(
-                innerPadding = innerPadding,
+                innerPadding = pagePadding,
                 navController = navController,
                 onScrolling = onScrolling,
             )
@@ -114,7 +135,7 @@ fun AppNavigationGraph(
             ForceDarkContent {
                 AnalyticsScreen(
                     navController = navController,
-                    innerPadding = innerPadding,
+                    innerPadding = pagePadding,
                 )
             }
         }
@@ -148,22 +169,22 @@ fun AppNavigationGraph(
         }
         // Home screen graph
         homeScreenGraph(
-            innerPadding = innerPadding,
+            innerPadding = pagePadding,
             navController = navController,
         )
         // Library screen graph
         libraryScreenGraph(
-            innerPadding = innerPadding,
+            innerPadding = pagePadding,
             navController = navController,
         )
         // List screen graph
         listScreenGraph(
-            innerPadding = innerPadding,
+            innerPadding = pagePadding,
             navController = navController,
         )
         // Login screen graph
         loginScreenGraph(
-            innerPadding = innerPadding,
+            innerPadding = pagePadding,
             navController = navController,
             hideBottomBar = hideNavBar,
             showBottomBar = {

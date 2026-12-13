@@ -71,6 +71,13 @@ import com.maxrave.simpmusic.extension.ultraThinBarStyle
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.AddToPlaylistModalBottomSheet
 import com.maxrave.simpmusic.ui.component.Chip
+import com.maxrave.simpmusic.ui.component.CreateActions
+import com.maxrave.simpmusic.ui.component.LocalPhonePlayer
+import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
+import simpmusic.composeapp.generated.resources.all
+import simpmusic.composeapp.generated.resources.playlists
+import simpmusic.composeapp.generated.resources.phone_downloads
+import simpmusic.composeapp.generated.resources.phone_cache
 import com.maxrave.simpmusic.ui.component.CreateLocalPlaylistSheet
 import com.maxrave.simpmusic.ui.component.EndOfPage
 import com.maxrave.simpmusic.ui.component.GridLibraryPlaylist
@@ -134,6 +141,7 @@ fun LibraryScreen(
     navController: NavController,
     onScrolling: (onTop: Boolean) -> Unit = {},
 ) {
+    val phone = LocalPhonePlayer.current != null
     val density = LocalDensity.current
 
     val loggedIn by viewModel.youtubeLoggedIn.collectAsStateWithLifecycle(initialValue = false)
@@ -288,7 +296,7 @@ fun LibraryScreen(
                             ),
                         state = state,
                     ) {
-                        item(key = "library-search") {
+                        if (!phone) item(key = "library-search") {
                             LibrarySearch(navController, viewModel, nowPlaying)
                         }
                         item {
@@ -461,7 +469,7 @@ fun LibraryScreen(
     }
     Column(
         Modifier
-            .background(Color.Transparent)
+            .background(if (phone) Color.Black else Color.Transparent)
             .hazeBlur(HazeInput.Sources(hazeState), ultraThinBarStyle()).onGloballyPositioned { coordinates ->
                 topAppBarHeight = with(density) { coordinates.size.height.toDp() }
             },
@@ -470,7 +478,7 @@ fun LibraryScreen(
             title = {
                 Text(
                     text = stringResource(Res.string.library),
-                    style = typo().headlineMedium,
+                    style = if (phone) typo().headlineLarge else typo().headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
             },
@@ -480,7 +488,7 @@ fun LibraryScreen(
                 ),
             navigationIcon = {
                 AnimatedVisibility(
-                    !accountThumbnail.isNullOrEmpty(),
+                    !phone && !accountThumbnail.isNullOrEmpty(),
                     modifier = Modifier.padding(horizontal = 12.dp),
                     enter = fadeIn() + expandHorizontally(),
                     exit = fadeOut() + shrinkVertically(),
@@ -505,9 +513,14 @@ fun LibraryScreen(
             // The Library bar had no actions slot at all — added for the Listen Together entry,
             // which the design canvas puts on Home AND Library.
             actions = {
-                ListenTogetherIconButton { navController.navigate(ListenTogetherDestination) }
+                if (phone) {
+                    CreateActions(backdrop = chipBackdrop, navController = navController)
+                } else {
+                    ListenTogetherIconButton { navController.navigate(ListenTogetherDestination) }
+                }
             },
         )
+        if (phone && !selectionState.isActive) LibrarySearch(navController, viewModel, nowPlaying)
         AnimatedVisibility(visible = selectionState.isActive) {
             SongSelectionTopAppBar(
                 state = selectionState,
@@ -540,7 +553,22 @@ fun LibraryScreen(
                     .background(Color.Transparent),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            if (phone) {
+                Chip(compact = true, text = stringResource(Res.string.all), isSelected = currentFilter == LibraryChipType.YOUR_LIBRARY) {
+                    viewModel.setCurrentScreen(LibraryChipType.YOUR_LIBRARY)
+                }
+                Chip(compact = true, text = stringResource(Res.string.playlists), isSelected = currentFilter == LibraryChipType.LOCAL_PLAYLIST) {
+                    viewModel.setCurrentScreen(LibraryChipType.LOCAL_PLAYLIST)
+                }
+                Chip(compact = true, text = stringResource(Res.string.phone_downloads)) {
+                    navController.navigate(LibraryDynamicPlaylistDestination(LibraryDynamicPlaylistType.Downloaded.toStringParams()))
+                }
+                Chip(compact = true, text = stringResource(Res.string.phone_cache)) {
+                    navController.navigate(LibraryDynamicPlaylistDestination(LibraryDynamicPlaylistType.Cached.toStringParams()))
+                }
+            }
             LibraryChipType.entries.forEach { type ->
+                if (phone && (type == LibraryChipType.YOUR_LIBRARY || type == LibraryChipType.LOCAL_PLAYLIST)) return@forEach
                 // Mix for you left this row for a tab of its own.
                 if (type == LibraryChipType.YOUTUBE_MIX_FOR_YOU) {
                     return@forEach

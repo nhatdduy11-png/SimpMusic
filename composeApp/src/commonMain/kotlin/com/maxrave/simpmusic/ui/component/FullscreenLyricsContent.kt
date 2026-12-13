@@ -492,7 +492,7 @@ fun FullscreenLyricsContent(
                                 .weight(1f)
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
-                                .smokedPanel()
+                                .then(if (LocalPhonePlayer.current != null) Modifier else Modifier.smokedPanel())
                                 // Same TOTAL gutter either way, just split differently. The Apple
                                 // renderer applies AppleMusicLyricPaddingX itself so its blur has
                                 // margin to spill into, so the sheet contributes the remainder — the
@@ -521,7 +521,11 @@ fun FullscreenLyricsContent(
                         Column(
                             Modifier
                                 .padding(horizontal = 12.dp, vertical = 4.dp)
-                                .smokedPanel()
+                                .then(
+                                    if (LocalPhonePlayer.current != null) {
+                                        Modifier.background(Color(0xEA141417), androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+                                    } else Modifier.smokedPanel(),
+                                )
                                 .padding(bottom = 8.dp),
                         ) {
                             // Real Slider
