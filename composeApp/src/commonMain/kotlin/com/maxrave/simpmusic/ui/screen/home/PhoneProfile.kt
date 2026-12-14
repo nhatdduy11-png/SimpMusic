@@ -95,7 +95,7 @@ internal fun PhoneProfile(nav: NavController) {
 private fun ProfileRow(icon: ImageVector, label: String, detail: String? = null, featured: Boolean = false, tap: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().glassPress().clip(RoundedCornerShape(20.dp))
-            .background(Brush.linearGradient(listOf(if (featured) Color(0xFF423C57) else Color(0xFF1C1C20), Color(0xFF131316))))
+            .background(Brush.linearGradient(listOf(if (featured) Color(0xFF303032) else Color(0xFF1C1C1E), Color(0xFF131316))))
             .clickable(onClick = tap).padding(horizontal = 18.dp, vertical = if (featured) 28.dp else 18.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {

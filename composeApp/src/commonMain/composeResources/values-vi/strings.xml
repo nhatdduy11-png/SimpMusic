@@ -1225,4 +1225,11 @@
     <string name="find_other_lyrics">Tìm lời khác</string>
     <string name="lyrics_sources">Nguồn lời bài hát</string>
     <string name="block_song_or_artist">Chặn bài hát hoặc nghệ sĩ</string>
+    <string name="phone_home_layout">Kiểu trang chủ</string>
+    <string name="phone_home_full">Toàn chiều cao</string>
+    <string name="phone_home_compact">Gọn</string>
+    <string name="phone_progressive_blur">Làm mờ lũy tiến</string>
+    <string name="phone_blur_quality">Chất lượng làm mờ</string>
+    <string name="phone_blur_low">Thấp</string>
+    <string name="phone_blur_high">Cao</string>
 </resources>

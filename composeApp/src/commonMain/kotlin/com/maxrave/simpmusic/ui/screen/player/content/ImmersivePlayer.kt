@@ -80,6 +80,9 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
     BoxWithConstraints(
         Modifier.fillMaxSize().playerDrag(motion, fromMini = false),
     ) {
+        val artBlurRadius = playerBlurRadius().dp
+        val progressive = progressiveArtworkBlur()
+        val highQuality = highQualityArtworkBlur()
         val heart = remember(state.videoId) { HeartFlight() }
         val bars = WindowInsets.systemBars.asPaddingValues()
         val room = maxHeight - bars.calculateTopPadding() - bars.calculateBottomPadding()
@@ -168,7 +171,14 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
                     )
                 }
                 if (!video && !floating && style != "video" && state.screenData.canvasData == null) {
-                    CoverFeather(Modifier.fillMaxSize().then(wipe), cover)
+                    CoverFeather(
+                        modifier = Modifier.fillMaxSize().then(wipe),
+                        radius = artBlurRadius,
+                        progressive = progressive,
+                        highQuality = highQuality,
+                        bothEdges = true,
+                        content = cover,
+                    )
                 } else Box(Modifier.fillMaxSize().then(wipe)) { cover() }
             }
             if (disc) {

@@ -2,14 +2,18 @@ package com.maxrave.simpmusic.ui.screen.home
 
 import com.maxrave.simpmusic.ui.component.rememberCoverOrigin
 import androidx.compose.foundation.background
-import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clipToBounds
+import com.maxrave.simpmusic.expect.ui.CoverFeather
+import com.maxrave.simpmusic.ui.component.playerBlurRadius
+import com.maxrave.simpmusic.ui.component.progressiveArtworkBlur
+import com.maxrave.simpmusic.ui.component.highQualityArtworkBlur
+import com.maxrave.simpmusic.ui.component.compactHomeBanner
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
-import com.maxrave.simpmusic.expect.ui.isLyricsBlurSupported
 import com.maxrave.simpmusic.extension.getScreenSizeInfo
 import simpmusic.composeapp.generated.resources.transport_play
 import androidx.compose.foundation.clickable
@@ -145,7 +149,8 @@ internal fun HomeSpotlight(
                 .filter { !it.videoId.isNullOrBlank() && it.thumbnails.isNotEmpty() }
                 .distinctBy { it.videoId }.take(50).toList()
         }
-        PhoneSpotlight(picks, pool, viewModel, navController, scrollOffset) { menu = it.toTrack().toSongEntity() }
+        val phonePicks = remember(picks, pool) { (picks + pool).distinctBy { it.videoId }.take(7) }
+        PhoneSpotlight(phonePicks, pool, viewModel, navController, scrollOffset) { menu = it.toTrack().toSongEntity() }
         RecentlyPlayed(viewModel, navController)
         return
     }
@@ -338,11 +343,15 @@ private fun PhoneSpotlight(
     scrollOffset: () -> Int,
     more: (Content) -> Unit,
 ) {
-    if (picks.isEmpty()) {
-        Box(Modifier.height(112.dp))
-        return
+    if (picks.isEmpty()) return
+    val count = picks.size
+    val wraps = count > 1
+    val pager = androidx.compose.runtime.key(picks.first().videoId, count) {
+        val middle = Int.MAX_VALUE / 2
+        rememberPagerState(initialPage = if (wraps) middle - middle % count else 0) {
+            if (wraps) Int.MAX_VALUE else 1
+        }
     }
-    val pager = rememberPagerState { picks.size }
     var rolling by remember { mutableStateOf(false) }
     val dragging by pager.interactionSource.collectIsDraggedAsState()
     var manual by remember { mutableStateOf(false) }
@@ -358,17 +367,25 @@ private fun PhoneSpotlight(
             delay(5500L)
             if (!pager.isScrollInProgress) {
                 pager.animateScrollToPage(
-                    (pager.currentPage + 1) % picks.size,
+                    pager.currentPage + 1,
                     animationSpec = tween(1150, easing = CubicBezierEasing(0.32f, 0f, 0.15f, 1f)),
                 )
             }
         }
     }
-    val height = (getScreenSizeInfo().hDP * 0.6f).coerceIn(320f, 640f).dp
+    val compact = compactHomeBanner()
+    val height = (getScreenSizeInfo().hDP * if (compact) 0.45f else 0.60f).coerceIn(270f, 700f).dp
+    val blurRadius = playerBlurRadius().dp
+    val progressive = progressiveArtworkBlur()
+    val highQuality = highQualityArtworkBlur()
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
-    val blur = isLyricsBlurSupported()
-    HorizontalPager(state = pager, userScrollEnabled = !rolling, modifier = Modifier.fillMaxWidth().height(height)) { page ->
-        val pick = picks[page]
+    HorizontalPager(
+        state = pager,
+        beyondViewportPageCount = if (wraps) 1 else 0,
+        userScrollEnabled = wraps && !rolling,
+        modifier = Modifier.fillMaxWidth().height(height).clipToBounds(),
+    ) { page ->
+        val pick = picks[page.mod(count)]
         val artist = pick.artists?.firstOrNull { it.name.isNotBlank() }
         val artistId = artist?.id?.takeIf { it.isNotBlank() }
         val origin = rememberCoverOrigin(artistId)
@@ -376,39 +393,27 @@ private fun PhoneSpotlight(
         // Keep both pages over the viewport. Their curved masks follow the finger in either direction.
         val offset = { (page - pager.currentPage - pager.currentPageOffsetFraction).coerceIn(-1f, 1f) }
         Box(Modifier.fillMaxSize().heroWipe(direction, offset) { curve }.background(Color.Black)) {
-            Box(origin.modifier.fillMaxSize().graphicsLayer {
-                val d = offset() * direction
-                val collapse = (scrollOffset() / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
-                translationX = d * size.width * 0.18f
-                translationY = size.height * collapse * 0.24f
-                scaleX = 1f + abs(d) * 0.36f + collapse * 0.12f
-                scaleY = scaleX
-                alpha = 1f - collapse * 0.75f
-            }) {
-                AsyncImage(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, error = rememberHolderPainter())
-                if (blur) {
-                    // One fixed blur layer. Animate the mask instead of rebuilding a blur kernel on each drag tick.
-                    AsyncImage(
-                        image, null,
-                        Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                            .drawWithContent {
-                                drawContent()
-                                val strength = (abs(offset()) * 2f + scrollOffset() / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
-                                val clear = Color.Black.copy(alpha = strength)
-                                drawRect(Brush.verticalGradient(
-                                    0f to Color.Black, 0.43f to clear, 0.5f to clear, 0.86f to Color.Black, 1f to Color.Black,
-                                ), blendMode = BlendMode.DstIn)
-                            }.blur(18.dp),
-                        contentScale = ContentScale.Crop,
-                    )
-                }
+            CoverFeather(
+                modifier = origin.modifier.fillMaxSize().graphicsLayer {
+                    val displacement = offset() * direction
+                    translationX = displacement * size.width * 0.18f
+                    scaleX = 1f + abs(displacement) * 0.36f
+                    scaleY = scaleX
+                },
+                radius = blurRadius,
+                progressive = progressive,
+                highQuality = highQuality,
+                bothEdges = true,
+            ) {
+                AsyncImage(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
+                    error = rememberHolderPainter())
             }
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                0f to Color(0xCF000000), 0.33f to Color(0x33000000), 0.55f to Color(0x60000000),
-                0.76f to Color(0xC8000000), 1f to Color.Black,
+                0f to Color(0xB3000000), 0.28f to Color(0x12000000), 0.49f to Color(0x4D000000),
+                0.72f to Color(0xB3000000), 0.91f to Color(0xFA000000), 1f to Color.Black,
             )))
             Column(
-                Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 36.dp, vertical = 56.dp)
+                Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 36.dp, vertical = if (compact) 30.dp else 52.dp)
                     .graphicsLayer {
                         val d = offset()
                         translationX = d * direction * size.width * 0.6f
@@ -427,12 +432,12 @@ private fun PhoneSpotlight(
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    pick.title, fontSize = scaledSp(25), lineHeight = scaledSp(29),
+                    pick.title, fontSize = scaledSp(26), lineHeight = scaledSp(29),
                     fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, color = Color.White,
                 )
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Row(
-                        Modifier.glassPress().clip(CircleShape).background(Color.White.copy(alpha = 0.68f))
+                        Modifier.glassPress().clip(CircleShape).background(Color(0xFFF2F2F2))
                             .combinedClickable(
                                 onClick = { pick.playRadio(viewModel) },
                                 onLongClickLabel = stringResource(Res.string.more),

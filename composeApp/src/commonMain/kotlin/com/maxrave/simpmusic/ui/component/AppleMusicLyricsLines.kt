@@ -197,6 +197,10 @@ fun Modifier.appleMusicLyricFocus(
     val targetBlur: Dp =
         if (!blurEnabled || allLinesCurrent || !hasActiveLine || distanceFromCurrent == 0) {
             0.dp
+        } else if (!fadeLines) {
+            // Keep the next line readable. Older and more distant lines recede in stages.
+            val maxBlur = if (distanceFromCurrent == 1) 1.5.dp else 4.dp
+            (fontSizeDp * (distance * BLUR_PER_LINE_EM)).coerceAtMost(maxBlur)
         } else {
             fontSizeDp * (distance * BLUR_PER_LINE_EM).coerceAtMost(BLUR_MAX_EM)
         }

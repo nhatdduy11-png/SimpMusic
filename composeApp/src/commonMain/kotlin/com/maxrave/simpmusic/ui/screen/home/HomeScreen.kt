@@ -757,7 +757,7 @@ fun HomeScreen(
         )
     }
 
-    Box {
+    Box(if (phone) Modifier.fillMaxSize().background(Color.Black) else Modifier) {
         PullToRefreshBox(
             modifier =
                 Modifier
@@ -807,7 +807,7 @@ fun HomeScreen(
                         if (phone) {
                             item(key = "featured-artists") {
                                 HomeSpotlight(homeShelves, navController, viewModel) {
-                                    scrollState.firstVisibleItemScrollOffset
+                                    if (scrollState.firstVisibleItemIndex == 0) scrollState.firstVisibleItemScrollOffset else Int.MAX_VALUE
                                 }
                             }
                         }
@@ -878,7 +878,7 @@ fun HomeScreen(
                                 Column(
                                     modifier =
                                         Modifier
-                                            .padding(horizontal = 15.dp),
+                                            .padding(horizontal = if (phone && item.isSongCardShelf()) 0.dp else 15.dp),
                                 ) {
                                     if (index == 0 && !phone) {
                                         // The header's own height plus 8dp, so the first section does not
@@ -1080,7 +1080,15 @@ fun HomeScreen(
         // top of the page it sits straight on the artwork glow; once the page scrolls under it, the blurred
         // bar fades in behind it.
         if (phone) {
-            val headerColor by animateColorAsState(if (atTop) Color.Transparent else Color.Black.copy(alpha = 0.94f), tween(260))
+            val collapseAfter = with(LocalDensity.current) { (getScreenSizeInfo().hDP * 0.30f).dp.toPx() }
+            val collapsed by remember(scrollState, collapseAfter) {
+                derivedStateOf {
+                    scrollState.firstVisibleItemIndex > 0 || scrollState.firstVisibleItemScrollOffset > collapseAfter
+                }
+            }
+            val headerColor by animateColorAsState(
+                if (collapsed) Color.Black.copy(alpha = 0.94f) else Color.Transparent, tween(260),
+            )
             Row(
                 Modifier.fillMaxWidth()
                     .background(headerColor)
@@ -1090,7 +1098,7 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Box(Modifier.weight(1f).padding(end = 12.dp), contentAlignment = Alignment.CenterStart) {
-                    AnimatedContent(targetState = atTop && params == null, label = "home title",
+                    AnimatedContent(targetState = !collapsed && params == null, label = "home title",
                         modifier = Modifier.glassPress().clickable { moodExpanded = true },
                     ) { leading ->
                         if (leading) {

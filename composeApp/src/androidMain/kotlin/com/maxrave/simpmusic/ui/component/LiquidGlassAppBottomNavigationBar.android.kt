@@ -2,6 +2,7 @@ package com.maxrave.simpmusic.ui.component
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -39,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -131,7 +133,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
             DockPlayer(viewModel, onOpenNowPlaying, backdrop, liquidGlass)
         }
         BoxWithConstraints(
-            Modifier.fillMaxWidth().height(64.dp).dockGlass(backdrop, CircleShape, liquidGlass)
+            Modifier.fillMaxWidth().height(62.dp).dockGlass(backdrop, CircleShape, liquidGlass)
                 .padding(horizontal = 6.dp, vertical = 8.dp)
                 .pointerInput(rtl) {
                     fun position(x: Float): Float {
@@ -182,16 +184,16 @@ actual fun LiquidGlassAppBottomNavigationBar(
 
 // The screen is recorded by App, outside the dock. Only the sampled pixels are blurred.
 private fun Modifier.dockGlass(backdrop: PlatformBackdrop, shape: Shape, liquid: Boolean): Modifier {
-    val base = clip(shape).border(0.8.dp, Color.White.copy(alpha = 0.08f), shape)
+    val base = clip(shape).border(0.8.dp, Color.White.copy(alpha = 0.06f), shape)
     if (!isLyricsBlurSupported()) return base.background(Color(0xEA141416))
     return base.drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
-        effects = { blur(24.dp.toPx()) },
+        effects = { blur(36.dp.toPx()) },
         onDrawSurface = {
             drawRect(Brush.verticalGradient(
-                if (liquid) listOf(Color(0x861C1C20), Color(0xA6121215))
-                else listOf(Color(0x991C1C20), Color(0xAD121215)),
+                if (liquid) listOf(Color(0xBA1C1C1E), Color(0xCB101012))
+                else listOf(Color(0xD11C1C1E), Color(0xE0121214)),
             ))
         },
     )
@@ -270,6 +272,7 @@ private fun DockPlayer(viewModel: SharedViewModel, open: () -> Unit, backdrop: P
     }
     val data by viewModel.nowPlayingScreenData.collectAsStateWithLifecycle()
     val state by viewModel.controllerState.collectAsStateWithLifecycle()
+    val timeline = viewModel.timeline.collectAsStateWithLifecycle()
     val latest by rememberUpdatedState(state)
     val swipe = remember { mutableFloatStateOf(0f) }
     val translation by animateFloatAsState(swipe.floatValue, spring(0.8f, 720f))
@@ -281,7 +284,18 @@ private fun DockPlayer(viewModel: SharedViewModel, open: () -> Unit, backdrop: P
             .playerDrag(motion, fromMini = true) {
                 viewModel.stopPlayer()
                 viewModel.isServiceRunning = false
-            }.clickable(onClick = open),
+            }.clickable(onClick = open)
+            .drawBehind {
+                val time = timeline.value
+                if (!time.isLive && time.total > 0L) {
+                    val completed = (time.current.toFloat() / time.total).coerceIn(0f, 1f)
+                    val inset = 11.dp.toPx()
+                    val y = size.height - 1.5.dp.toPx()
+                    val width = (size.width - 2f * inset).coerceAtLeast(0f)
+                    drawLine(Color.White.copy(alpha = 0.13f), Offset(inset, y), Offset(inset + width, y))
+                    drawLine(Color.White.copy(alpha = 0.68f), Offset(inset, y), Offset(inset + width * completed, y))
+                }
+            },
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(
@@ -318,11 +332,16 @@ private fun DockPlayer(viewModel: SharedViewModel, open: () -> Unit, backdrop: P
                 Spacer(Modifier.width(12.dp))
                 AnimatedContent(
                     targetState = data.nowPlayingTitle to data.artistName,
-                    modifier = Modifier.weight(1f),
+                    transitionSpec = {
+                        (androidx.compose.animation.fadeIn(tween(180)) +
+                            androidx.compose.animation.slideInVertically(tween(240)) { it / 4 })
+                            .togetherWith(androidx.compose.animation.fadeOut(tween(120)))
+                    },
+                    modifier = Modifier.weight(1f).padding(end = 3.dp),
                     label = "dock metadata",
                 ) { (title, artist) ->
                     Column {
-                        Text(title, style = typo().titleSmall, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(title, style = typo().titleSmall, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(artist, style = typo().bodySmall, fontSize = 13.sp, lineHeight = 16.sp, color = Color.LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }

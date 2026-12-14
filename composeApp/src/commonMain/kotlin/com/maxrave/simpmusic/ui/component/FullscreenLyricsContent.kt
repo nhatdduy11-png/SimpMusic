@@ -68,6 +68,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -503,7 +509,10 @@ fun FullscreenLyricsContent(
                                 .weight(1f)
                                 .fillMaxWidth()
                                 .padding(horizontal = if (phone) 0.dp else 12.dp, vertical = 6.dp)
-                                .then(if (phone) Modifier else Modifier.smokedPanel())
+                                .then(
+                                    if (phone) Modifier.lyricsViewportFade()
+                                    else Modifier.smokedPanel(),
+                                )
                                 // Same TOTAL gutter either way, just split differently. The Apple
                                 // renderer applies AppleMusicLyricPaddingX itself so its blur has
                                 // margin to spill into, so the sheet contributes the remainder — the
@@ -1271,9 +1280,44 @@ private fun FullscreenLyricsList(
     }
 }
 
+// Mochy LyricsScreen fades the edges of the scrolling viewport while keeping the controls sharp.
+private fun Modifier.lyricsViewportFade(): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
+        val mask = Brush.verticalGradient(0f to Color.Transparent, 0.10f to Color.Black,
+            0.68f to Color.Black, 1f to Color.Transparent)
+        onDrawWithContent {
+            drawContent()
+            drawRect(mask, blendMode = BlendMode.DstIn)
+        }
+    }
+
 @Composable
 private fun LyricsArtworkBackground(artwork: ImageBitmap?, color: Color) {
-    if (artwork != null && isLyricsBlurSupported()) {
+    if (artwork != null && isLyricsBlurSupported() && LocalPhonePlayer.current != null) {
+        val radius = playerBlurRadius().dp
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            com.maxrave.simpmusic.expect.ui.CoverFeather(
+                modifier = Modifier.matchParentSize(),
+                radius = radius,
+                progressive = progressiveArtworkBlur(),
+                highQuality = highQualityArtworkBlur(),
+                bothEdges = true,
+            ) {
+                androidx.compose.foundation.Image(
+                    bitmap = artwork,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize().then(
+                        if (radius.value > 0f) Modifier.blur(radius * 0.75f, BlurredEdgeTreatment.Rectangle) else Modifier,
+                    ),
+                    contentScale = ContentScale.Crop,
+                )
+            }
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                0f to Color(0x9E000000), 0.3f to Color(0xB8000000),
+                0.7f to Color(0xD9000000), 1f to Color.Black,
+            )))
+        }
+    } else if (artwork != null && isLyricsBlurSupported()) {
         PlayerArtworkBackdrop(artwork, color)
     } else {
         AnimatedLyricsGradientBackground(color)

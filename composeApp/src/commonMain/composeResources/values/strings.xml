@@ -1309,4 +1309,11 @@
     <string name="phone_downloads">Downloads</string>
     <string name="phone_subtitles">Subtitles</string>
     <string name="phone_fullscreen">Fullscreen</string>
+    <string name="phone_home_layout">Home layout</string>
+    <string name="phone_home_full">Full height</string>
+    <string name="phone_home_compact">Compact</string>
+    <string name="phone_progressive_blur">Progressive blur</string>
+    <string name="phone_blur_quality">Blur quality</string>
+    <string name="phone_blur_low">Low</string>
+    <string name="phone_blur_high">High</string>
 </resources>

@@ -128,6 +128,10 @@ import com.maxrave.simpmusic.expect.ui.isLyricsBlurSupported
 import com.maxrave.simpmusic.expect.ui.isWallpaperDynamicColorSupported
 import com.maxrave.simpmusic.expect.ui.openEqResult
 import com.maxrave.simpmusic.ui.component.LocalPhonePlayer
+import com.maxrave.simpmusic.ui.component.PhoneAppearance
+import com.maxrave.simpmusic.ui.theme.LocalForcedDarkColorScheme
+import com.maxrave.simpmusic.ui.theme.ForceDarkContent
+import androidx.compose.material3.darkColorScheme
 import simpmusic.composeapp.generated.resources.phone_motion
 import simpmusic.composeapp.generated.resources.phone_depth
 import com.maxrave.simpmusic.ui.component.currentPlayerStyle
@@ -579,6 +583,48 @@ fun SettingScreen(
     lyricsSourcesViewModel: LyricsSourcesViewModel = koinViewModel(),
     blockedContentViewModel: BlockedContentViewModel = koinViewModel(),
 ) {
+    val content: @Composable () -> Unit = {
+        SettingScreenContent(innerPadding, navController, viewModel, sharedViewModel, lyricsSourcesViewModel, blockedContentViewModel)
+    }
+    if (LocalPhonePlayer.current != null) {
+        val scheme = remember {
+            darkColorScheme(
+                primary = Color.White, onPrimary = Color.Black,
+                primaryContainer = Color(0xFF333335), onPrimaryContainer = Color.White,
+                secondary = Color(0xFFD0D0D3), onSecondary = Color.Black,
+                secondaryContainer = Color(0xFF2D2D2F), onSecondaryContainer = Color.White,
+                tertiary = Color.White, tertiaryContainer = Color(0xFF303032),
+                background = Color.Black, surface = Color(0xFF161618),
+                surfaceTint = Color.Transparent, surfaceVariant = Color(0xFF242426),
+                onSurfaceVariant = Color(0xFFC1C1C5), outline = Color(0xFF8D8D90),
+                outlineVariant = Color(0xFF414144), surfaceContainer = Color(0xFF1C1C1E),
+                surfaceContainerHigh = Color(0xFF242426),
+            )
+        }
+        CompositionLocalProvider(LocalForcedDarkColorScheme provides scheme) {
+            ForceDarkContent {
+                Box(Modifier.fillMaxSize().background(Color.Black)) { content() }
+            }
+        }
+    } else {
+        content()
+    }
+}
+
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalCoilApi::class,
+    FormatStringsInDatetimeFormats::class,
+)
+@Composable
+private fun SettingScreenContent(
+    innerPadding: PaddingValues,
+    navController: NavController,
+    viewModel: SettingsViewModel,
+    sharedViewModel: SharedViewModel,
+    lyricsSourcesViewModel: LyricsSourcesViewModel,
+    blockedContentViewModel: BlockedContentViewModel,
+) {
     val platformContext = LocalPlatformContext.current
     val localDensity = LocalDensity.current
     val uriHandler = LocalUriHandler.current
@@ -806,24 +852,19 @@ fun SettingScreen(
     }
     // The list's side margin, which the in-list toolbar stretches back across.
     val listSidePadding = 16.dp
-    // Home-family ambient ground, and like Home's it SCROLLS AWAY with the content instead of
-    // hanging off the ceiling. Still a sibling (so it sits behind the floating bar), but its draw
-    // rides the list: exact tracking while item 0 is on screen, parked off-screen after. Item 0 is
-    // taller than the glow, so the glow has fully left before the branch ever switches — no jump.
-    // graphicsLayer reads the state in the DRAW phase, so scrolling redraws without recomposing.
-    // Tinted with the app's own primary rather than the song playing: this page is about the app.
-    AmbientThemeGlow(
-        tint = MaterialTheme.colorScheme.primary,
-        modifier =
-            Modifier.graphicsLayer {
-                translationY =
-                    if (settingListState.firstVisibleItemIndex == 0) {
-                        -settingListState.firstVisibleItemScrollOffset.toFloat()
-                    } else {
-                        -size.height
-                    }
+    val phone = LocalPhonePlayer.current != null
+    if (!phone) {
+        AmbientThemeGlow(
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.graphicsLayer {
+                translationY = if (settingListState.firstVisibleItemIndex == 0) {
+                    -settingListState.firstVisibleItemScrollOffset.toFloat()
+                } else {
+                    -size.height
+                }
             },
-    )
+        )
+    }
     CompositionLocalProvider(LocalSettingSearch provides searchText) {
         LazyColumn(
             state = settingListState,
@@ -907,6 +948,7 @@ fun SettingScreen(
                             onClick = { showLibrarySyncDialog = true },
                         )
                     }
+                    if (phone) PhoneAppearance(sharedViewModel)
                     SettingGroup(title = stringResource(Res.string.user_interface)) {
                         val themeModeLabels =
                             listOf(
@@ -944,39 +986,38 @@ fun SettingScreen(
                         // themselves. The requirement is spelled out on the option itself rather than left
                         // for the user to discover after switching.
                         val requiresAndroid12 = " (" + stringResource(Res.string.requires_android_12) + ")"
-                        val nowPlayingStyleLabels =
-                            if (LocalPhonePlayer.current != null) {
-                                com.maxrave.simpmusic.ui.component.phoneStyles
-                            } else listOf(
+                        if (!phone) {
+                            val nowPlayingStyleLabels = listOf(
                                 DataStoreManager.NOW_PLAYING_STYLE_SPOTIFY to stringResource(Res.string.now_playing_style_spotify),
                                 DataStoreManager.NOW_PLAYING_STYLE_M3_EXPRESSIVE to stringResource(Res.string.now_playing_style_m3_expressive),
                                 DataStoreManager.NOW_PLAYING_STYLE_APPLE_MUSIC to
                                     stringResource(Res.string.now_playing_style_apple_music) + requiresAndroid12,
                                 DataStoreManager.NOW_PLAYING_STYLE_SOUNDCLOUD to stringResource(Res.string.now_playing_style_soundcloud),
                             )
-                        SettingItem(
-                            title = stringResource(Res.string.now_playing_style),
-                            subtitle = nowPlayingStyleLabels.firstOrNull { it.first == nowPlayingStyle }?.second ?: "",
-                            onClick = {
-                                viewModel.setAlertData(
-                                    SettingAlertState(
-                                        title = runBlocking { getString(Res.string.now_playing_style) },
-                                        selectOne =
-                                            SettingAlertState.SelectData(
-                                                listSelect = nowPlayingStyleLabels.map { (it.first == nowPlayingStyle) to it.second },
-                                            ),
-                                        confirm =
-                                            runBlocking { getString(Res.string.change) } to { state ->
-                                                val selected = state.selectOne?.getSelected()
-                                                nowPlayingStyleLabels.firstOrNull { it.second == selected }?.first?.let {
-                                                    sharedViewModel.setNowPlayingStyle(it)
-                                                }
-                                            },
-                                        dismiss = runBlocking { getString(Res.string.cancel) },
-                                    ),
-                                )
-                            },
-                        )
+                            SettingItem(
+                                title = stringResource(Res.string.now_playing_style),
+                                subtitle = nowPlayingStyleLabels.firstOrNull { it.first == nowPlayingStyle }?.second ?: "",
+                                onClick = {
+                                    viewModel.setAlertData(
+                                        SettingAlertState(
+                                            title = runBlocking { getString(Res.string.now_playing_style) },
+                                            selectOne =
+                                                SettingAlertState.SelectData(
+                                                    listSelect = nowPlayingStyleLabels.map { (it.first == nowPlayingStyle) to it.second },
+                                                ),
+                                            confirm =
+                                                runBlocking { getString(Res.string.change) } to { state ->
+                                                    val selected = state.selectOne?.getSelected()
+                                                    nowPlayingStyleLabels.firstOrNull { it.second == selected }?.first?.let {
+                                                        sharedViewModel.setNowPlayingStyle(it)
+                                                    }
+                                                },
+                                            dismiss = runBlocking { getString(Res.string.cancel) },
+                                        ),
+                                    )
+                                },
+                            )
+                        }
                         // Android only: the launcher entry is an activity-alias the app switches, and
                         // Desktop keeps its packaged icon, so there currentAppIcon() is null and the row is gone.
                         val appIcon = remember { currentAppIcon() }

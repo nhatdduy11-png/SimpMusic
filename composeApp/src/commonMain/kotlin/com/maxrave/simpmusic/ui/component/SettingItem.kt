@@ -255,7 +255,8 @@ private fun settingGroupColor(): Color =
 
 /** The group card's fill, translucent over the page; the settings search field wears it too. */
 @Composable
-internal fun settingGroupBackground(): Color = settingGroupColor().copy(alpha = 0.5f)
+internal fun settingGroupBackground(): Color =
+    if (LocalPhonePlayer.current != null) Color(0xFF1C1C1E) else settingGroupColor().copy(alpha = 0.5f)
 
 internal val SettingGroupShape = RoundedCornerShape(20.dp)
 private val SettingRowPaddingHorizontal = 16.dp

@@ -198,12 +198,13 @@ internal fun ProgressiveBlurBands(
     growDown: Boolean,
     across: Boolean,
     ramp: Float,
+    highQuality: Boolean,
     draw: DrawScope.(fullSize: Size) -> Unit,
 ) {
     val currentRadius by rememberUpdatedState(radius)
     val currentOffscreen by rememberUpdatedState(offscreen)
     val currentDraw by rememberUpdatedState(draw)
-    val low = android.os.Build.VERSION.SDK_INT < 34
+    val low = !highQuality || android.os.Build.VERSION.SDK_INT < 34
     // low quality only ever uses one band with no internal band clip, so skip allocating the extra frame layer too
     val layer0 = rememberGraphicsLayer()
     val layers = if (low) arrayOf(layer0) else arrayOf(layer0, rememberGraphicsLayer(), rememberGraphicsLayer())

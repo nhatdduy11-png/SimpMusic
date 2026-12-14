@@ -104,7 +104,7 @@ import kotlin.math.roundToInt
 internal enum class PlayerTools { Style, Audio }
 
 private const val RADIUS = "player_cover_radius_dp"
-private const val BLUR = "player_backdrop_blur_dp"
+internal const val PLAYER_BLUR_KEY = "player_backdrop_blur_dp"
 private const val PLAIN = "player_plain_transport"
 private const val DEFAULT_RADIUS = 20
 private const val DEFAULT_BLUR = 64
@@ -120,7 +120,7 @@ internal fun playerPreference(key: String, fallback: Int): Int {
 internal fun playerCoverRadius() = playerPreference(RADIUS, DEFAULT_RADIUS).coerceIn(0, 48)
 
 @Composable
-internal fun playerBlurRadius() = playerPreference(BLUR, DEFAULT_BLUR).coerceIn(12, 96)
+internal fun playerBlurRadius() = playerPreference(PLAYER_BLUR_KEY, DEFAULT_BLUR).let { if (it == 0) 0 else it.coerceIn(12, 96) }
 
 @Composable
 internal fun plainTransport() = playerPreference(PLAIN, 1) == 1
@@ -150,7 +150,7 @@ internal fun PlayerToolsSheet(tool: PlayerTools, artwork: String?, onDismiss: ()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Color(0xF511151D),
+        containerColor = Color(0xFF161618),
     ) {
         ForceDarkContent {
             Column(
@@ -253,7 +253,7 @@ private fun PlayerStyleEditor(artwork: String?) {
     val blur = playerBlurRadius()
     val plain = plainTransport()
     var cornerDraft by remember(radius) { mutableStateOf(radius) }
-    var blurDraft by remember(blur) { mutableStateOf(blur) }
+    var blurDraft by remember(blur) { mutableStateOf(blur.coerceAtLeast(12)) }
     fun save(key: String, value: Int) {
         scope.launch { store.putString(key, value.toString()) }
     }
@@ -282,7 +282,7 @@ private fun PlayerStyleEditor(artwork: String?) {
     }
     EditorSlider(stringResource(Res.string.player_art_radius), cornerDraft, 0..48, { cornerDraft = it }) { save(RADIUS, cornerDraft) }
     if (isLyricsBlurSupported()) {
-        EditorSlider(stringResource(Res.string.player_backdrop_blur), blurDraft, 12..96, { blurDraft = it }) { save(BLUR, blurDraft) }
+        EditorSlider(stringResource(Res.string.player_backdrop_blur), blurDraft, 12..96, { blurDraft = it }) { save(PLAYER_BLUR_KEY, blurDraft) }
     }
     if (classic) {
         ToolSwitch(stringResource(Res.string.player_plain_controls), plain) { save(PLAIN, if (it) 1 else 0) }
@@ -291,7 +291,7 @@ private fun PlayerStyleEditor(artwork: String?) {
         cornerDraft = DEFAULT_RADIUS
         blurDraft = DEFAULT_BLUR
         save(RADIUS, DEFAULT_RADIUS)
-        save(BLUR, DEFAULT_BLUR)
+        save(PLAYER_BLUR_KEY, DEFAULT_BLUR)
         if (classic) save(PLAIN, 1)
     }) {
         Text(stringResource(Res.string.player_reset_appearance), color = GlassAccent)
