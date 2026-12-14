@@ -27,6 +27,10 @@ env:
         && secrets.SIGNING_KEY != '' && secrets.ALIAS != ''
         && secrets.KEY_STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
 
+concurrency:
+  group: build-android-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -36,7 +40,7 @@ jobs:
           submodules: 'recursive'
 
       - name: set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: 21
           distribution: "microsoft"
@@ -100,8 +104,17 @@ jobs:
           path: androidApp/build/outputs/apk/release/*-signed.apk
           if-no-files-found: error
 
-      - name: Sign and verify APKs with a temporary debug key
+      - name: Restore preview signing key
         if: env.CAN_SIGN != 'true'
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/dino-signing/preview.keystore
+          key: dino-preview-signing-v1-${{ github.repository_id }}-${{ github.ref }}
+
+      - name: Sign and verify preview APKs
+        if: env.CAN_SIGN != 'true'
+        env:
+          DINO_PREVIEW_KEYSTORE: ${{ runner.temp }}/dino-signing/preview.keystore
         run: bash .github/scripts/sign-debug-apks.sh androidApp/build/outputs/apk/release
 
       - name: Upload debug-signed APKs

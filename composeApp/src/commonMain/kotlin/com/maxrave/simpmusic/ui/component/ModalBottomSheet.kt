@@ -1017,7 +1017,7 @@ fun QueueBottomSheet(
     val windowInsets = WindowInsets.systemBars
     val sheetState =
         rememberModalBottomSheetState(
-            skipPartiallyExpanded = !phone,
+            skipPartiallyExpanded = true,
         )
     val lazyListState = rememberLazyListState()
     val dragDropState =
@@ -1134,7 +1134,7 @@ fun QueueBottomSheet(
                             ) {
                                 Text(
                                     text = stringResource(if (phone) Res.string.queue else Res.string.now_playing_upper),
-                                    style = typo().bodyMedium,
+                                    style = if (phone) typo().titleLarge else typo().bodyMedium,
                                     color = rememberSurfaceDarkColors().content,
                                 )
                                 Text(
@@ -1194,7 +1194,7 @@ fun QueueBottomSheet(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = if (phone) queue.size.toString() else stringResource(Res.string.queue),
+                            text = if (phone) pluralStringResource(Res.plurals.liked_songs_count, queue.size, queue.size) else stringResource(Res.string.queue),
                             style = typo().titleMedium,
                             modifier =
                                 Modifier

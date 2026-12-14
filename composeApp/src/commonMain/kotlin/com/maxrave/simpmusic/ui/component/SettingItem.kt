@@ -10,10 +10,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +32,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.toUpperCase
@@ -36,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.extension.greyScale
 import com.maxrave.simpmusic.getPlatform
+import com.maxrave.simpmusic.ui.icon.ArrowForwardIos
+import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
 import com.maxrave.simpmusic.ui.theme.typo
 
@@ -62,7 +69,8 @@ fun SettingItem(
     // row at all, so it could not do the job it existed for. Clearing a child flag now belongs to the
     // logout that invalidates it (SettingsViewModel: setSpotifyLogIn, logOutDiscord, logOutLastfm,
     // setUsedAccount, logOutAllYouTube, setAIApiKey), which is a real event and cannot misfire.
-    val dividerColor = MaterialTheme.colorScheme.outlineVariant
+    val phone = LocalPhonePlayer.current != null
+    val dividerColor = if (phone) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.outlineVariant
     // The disabled colour the sheets use (SurfaceDarkColors.disabled). TextStyle.greyScale() alone
     // left a disabled title as bright as an enabled one, because the title passes its own colour,
     // and an enabled subtitle is already grey.
@@ -83,10 +91,12 @@ fun SettingItem(
                     strokeWidth = SettingDividerThickness.toPx(),
                 )
             }.then(
-                if (onClick != null && isEnable) {
-                    Modifier.clickable { onClick.invoke() }
-                } else {
-                    Modifier
+                when {
+                    phone && switch != null && onClick == null -> Modifier.toggleable(
+                        value = switch.first, enabled = isEnable, role = Role.Switch, onValueChange = switch.second,
+                    )
+                    onClick != null -> Modifier.clickable(enabled = isEnable, role = Role.Button, onClick = onClick)
+                    else -> Modifier
                 },
             ).then(
                 if (!isEnable) {
@@ -101,7 +111,7 @@ fun SettingItem(
                 Modifier
                     .fillMaxWidth()
                     .padding(
-                        vertical = 12.dp,
+                        vertical = if (phone) 14.dp else 12.dp,
                         horizontal = SettingRowPaddingHorizontal,
                     ),
             verticalAlignment = Alignment.CenterVertically,
@@ -112,21 +122,21 @@ fun SettingItem(
             ) {
                 Text(
                     text = title,
-                    style = typo().labelMedium,
+                    style = if (phone) typo().titleSmall.copy(fontWeight = FontWeight.SemiBold) else typo().labelMedium,
                     color = if (isEnable) MaterialTheme.colorScheme.onSurface else disabledContentColor,
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = subtitle,
-                    style = if (smallSubtitle) typo().bodySmall else typo().bodyMedium,
-                    color = if (isEnable) Color.Unspecified else disabledContentColor,
-                    // No maxLines: with a cap and no overflow set, Compose defaults to Clip and cut
-                    // the second line through the middle of the glyphs, with no ellipsis to show
-                    // anything was missing. A settings list scrolls vertically anyway, and these
-                    // descriptions are translated — German and Vietnamese run longer than the
-                    // English they were sized against, so any fixed cap just moves the problem to
-                    // another language.
-                )
+                if (subtitle.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = subtitle,
+                        style = if (phone || smallSubtitle) typo().bodySmall else typo().bodyMedium,
+                        color = when {
+                            !isEnable -> disabledContentColor
+                            phone -> Color(0xFFB5B5B9)
+                            else -> Color.Unspecified
+                        },
+                    )
+                }
 
                 otherView?.let {
                     Spacer(Modifier.height(16.dp))
@@ -138,10 +148,21 @@ fun SettingItem(
                 Switch(
                     modifier = Modifier.wrapContentWidth(),
                     checked = switch.first,
-                    onCheckedChange = {
-                        switch.second.invoke(it)
-                    },
+                    onCheckedChange = if (phone && onClick == null) null else switch.second,
                     enabled = isEnable,
+                    colors = if (phone) SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = Color(0xFF777779),
+                        uncheckedThumbColor = Color(0xFFB5B5B9),
+                        uncheckedTrackColor = Color(0xFF2D2D30),
+                        uncheckedBorderColor = Color(0xFF4A4A4D),
+                    ) else SwitchDefaults.colors(),
+                )
+            } else if (phone && onClick != null) {
+                Icon(
+                    SimpIcons.ArrowForwardIos, contentDescription = null,
+                    tint = Color.White.copy(alpha = if (isEnable) 0.44f else 0.20f),
+                    modifier = Modifier.padding(start = 12.dp).size(13.dp),
                 )
             }
         }
@@ -160,6 +181,7 @@ fun SettingGroup(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val query = LocalSettingSearch.current
+    val phone = LocalPhonePlayer.current != null
     // A group whose own name is searched shows whole, as if nothing were typed.
     val titleMatches = query.isNotEmpty() && searchKey(title).contains(query)
     val filtering = query.isNotEmpty() && !titleMatches
@@ -169,10 +191,11 @@ fun SettingGroup(
                 listOf(
                     {
                         Text(
-                            text = title.toUpperCase(Locale.current),
-                            // The headers' size from before the groups; only the weight drops, so they step back.
-                            style = typo().labelMedium.copy(fontWeight = FontWeight.Normal),
-                            modifier = Modifier.padding(start = SettingRowPaddingHorizontal, end = SettingRowPaddingHorizontal, bottom = 8.dp),
+                            text = if (phone) title else title.toUpperCase(Locale.current),
+                            style = typo().labelMedium.copy(fontWeight = if (phone) FontWeight.SemiBold else FontWeight.Normal),
+                            color = if (phone) Color.White else Color.Unspecified,
+                            modifier = Modifier.padding(start = if (phone) 4.dp else SettingRowPaddingHorizontal,
+                                end = SettingRowPaddingHorizontal, bottom = 8.dp),
                         )
                     },
                     {
@@ -180,7 +203,7 @@ fun SettingGroup(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .clip(SettingGroupShape)
+                                    .clip(if (phone) RoundedCornerShape(22.dp) else SettingGroupShape)
                                     .background(settingGroupBackground())
                                     .drawWithContent {
                                         // The first row's hairline would sit on the card's own edge, so that strip is

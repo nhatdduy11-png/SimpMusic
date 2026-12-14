@@ -3,6 +3,7 @@ package com.maxrave.simpmusic.expect.ui
 import android.os.Build
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.blur

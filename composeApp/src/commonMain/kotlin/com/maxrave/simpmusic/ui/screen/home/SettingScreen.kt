@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -88,6 +89,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -129,6 +132,7 @@ import com.maxrave.simpmusic.expect.ui.isWallpaperDynamicColorSupported
 import com.maxrave.simpmusic.expect.ui.openEqResult
 import com.maxrave.simpmusic.ui.component.LocalPhonePlayer
 import com.maxrave.simpmusic.ui.component.PhoneAppearance
+import com.maxrave.simpmusic.expect.ui.PlatformBackHandler
 import com.maxrave.simpmusic.ui.theme.LocalForcedDarkColorScheme
 import com.maxrave.simpmusic.ui.theme.ForceDarkContent
 import androidx.compose.material3.darkColorScheme
@@ -840,19 +844,29 @@ private fun SettingScreenContent(
     // against it through LocalSettingSearch, so nothing below has to know the search exists.
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val searchText = remember(searchQuery) { searchKey(searchQuery.trim()) }
-    // The toolbar is part of the list and scrolls away with it; a pinned, frosted copy takes over
-    // once the Devices group has gone under it — Playlist's and Artist's way. The group's height
-    // (top padding, header, card) is the scroll that carries it fully under the bar.
-    var devicesGroupHeightPx by remember { mutableIntStateOf(0) }
+    val phone = LocalPhonePlayer.current != null
+    var page by rememberSaveable { mutableStateOf<PhoneSettingsPage?>(null) }
+    val onBack: () -> Unit = {
+        when {
+            phone && searchText.isNotEmpty() -> searchQuery = ""
+            phone && page != null -> page = null
+            else -> navController.navigateUp()
+        }
+    }
+    PlatformBackHandler(enabled = phone && (page != null || searchText.isNotEmpty()), onBack = onBack)
+    LaunchedEffect(page) { settingListState.scrollToItem(0) }
+    val headerTitle = page?.let { stringResource(it.label) } ?: stringResource(Res.string.settings)
+
+    // Show the pinned toolbar when the in-list copy scrolls out of view.
+    var toolbarHeightPx by remember { mutableIntStateOf(0) }
     val showPinnedBar by remember {
         derivedStateOf {
             settingListState.firstVisibleItemIndex > 0 ||
-                settingListState.firstVisibleItemScrollOffset > devicesGroupHeightPx
+                settingListState.firstVisibleItemScrollOffset >= toolbarHeightPx && toolbarHeightPx > 0
         }
     }
     // The list's side margin, which the in-list toolbar stretches back across.
-    val listSidePadding = 16.dp
-    val phone = LocalPhonePlayer.current != null
+    val listSidePadding = if (phone) 20.dp else 16.dp
     if (!phone) {
         AmbientThemeGlow(
             tint = MaterialTheme.colorScheme.primary,
@@ -874,18 +888,22 @@ private fun SettingScreenContent(
                     .padding(horizontal = listSidePadding)
                     .hazeSource(hazeState),
         ) {
-            item(key = "user_interface") {
+            fun section(key: String, content: @Composable LazyItemScope.() -> Unit) {
+                val globalSearch = searchText.isNotEmpty() && page == null
+                if (!phone || globalSearch || page?.keys?.contains(key) == true) {
+                    item(key = key, content = content)
+                }
+            }
+
+            item(key = "settings_header") {
                 Column {
-                    // Was its own item. Folded in so item 0 is taller than the glow — the glow's
-                    // translation tracks item 0's offset exactly and parks once it scrolls past, and a
-                    // 64dp item 0 would have switched branches while the glow was still half-visible.
-                    // The toolbar's in-list copy, stretched across the list's side margin so it sits exactly
-                    // where the pinned copy appears; the list's top padding already clears the status bar.
                     SettingTopBar(
-                        onBack = { navController.navigateUp() },
+                        onBack = onBack,
+                        title = headerTitle,
+                        large = phone,
                         windowInsets = WindowInsets(0),
                         modifier =
-                            Modifier.layout { measurable, constraints ->
+                            Modifier.onSizeChanged { toolbarHeightPx = it.height }.layout { measurable, constraints ->
                                 val bleed = listSidePadding.roundToPx()
                                 val width = constraints.maxWidth + 2 * bleed
                                 val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
@@ -901,54 +919,64 @@ private fun SettingScreenContent(
                         shape = SettingGroupShape,
                         containerColor = settingGroupBackground(),
                     )
-                    // Above every section, and inside item 0 rather than an item of its own, for the
-                    // glow reason above.
-                    SettingGroup(
-                        title = stringResource(Res.string.login_sync_section),
-                        modifier = Modifier.onSizeChanged { devicesGroupHeightPx = it.height },
-                    ) {
-                        val syncPeer = librarySyncState.peers.firstOrNull()
-                        SettingItem(
-                            title =
-                                stringResource(
-                                    if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) Res.string.login_sync_android_title else Res.string.login_sync_desktop_title,
-                                ),
-                            subtitle =
-                                when {
-                                    getPlatform() != Platform.Android && getPlatform() != Platform.iOS -> stringResource(Res.string.login_sync_desktop_description)
-                                    syncPeer != null -> stringResource(Res.string.library_sync_send_logins_paired, syncPeer.name)
-                                    else -> stringResource(Res.string.login_sync_android_description)
-                                },
-                            onClick = { showLoginSyncDialog = true },
-                        )
-                        SettingItem(
-                            title = stringResource(Res.string.library_sync_title),
-                            subtitle =
-                                when {
-                                    librarySyncState.problem == LibrarySyncProblem.WINDOWS_PUBLIC_NETWORK -> {
-                                        stringResource(Res.string.library_sync_windows_public)
-                                    }
-
-                                    syncPeer == null -> {
-                                        stringResource(
-                                            if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) {
-                                                Res.string.library_sync_not_paired_android
-                                            } else {
-                                                Res.string.library_sync_not_paired_desktop
-                                            },
-                                        )
-                                    }
-
-                                    else -> {
-                                        val names = librarySyncState.peers.joinToString { it.name }
-                                        librarySyncState.lastSyncAt?.let { stringResource(Res.string.library_sync_peer_synced, names, syncedAgo(it)) }
-                                            ?: stringResource(Res.string.library_sync_peer_not_synced, names)
-                                    }
-                                },
-                            onClick = { showLibrarySyncDialog = true },
-                        )
+                    if (phone && page == null && searchText.isEmpty()) {
+                        PhoneSettingsIndex(onOpen = { page = it })
                     }
-                    if (phone) PhoneAppearance(sharedViewModel)
+                }
+            }
+            section("devices") {
+                SettingGroup(
+                    title = stringResource(Res.string.login_sync_section),
+                ) {
+                    val syncPeer = librarySyncState.peers.firstOrNull()
+                    SettingItem(
+                        title =
+                            stringResource(
+                                if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) Res.string.login_sync_android_title else Res.string.login_sync_desktop_title,
+                            ),
+                        subtitle =
+                            when {
+                                getPlatform() != Platform.Android && getPlatform() != Platform.iOS -> stringResource(Res.string.login_sync_desktop_description)
+                                syncPeer != null -> stringResource(Res.string.library_sync_send_logins_paired, syncPeer.name)
+                                else -> stringResource(Res.string.login_sync_android_description)
+                            },
+                        onClick = { showLoginSyncDialog = true },
+                    )
+                    SettingItem(
+                        title = stringResource(Res.string.library_sync_title),
+                        subtitle =
+                            when {
+                                librarySyncState.problem == LibrarySyncProblem.WINDOWS_PUBLIC_NETWORK -> {
+                                    stringResource(Res.string.library_sync_windows_public)
+                                }
+
+                                syncPeer == null -> {
+                                    stringResource(
+                                        if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) {
+                                            Res.string.library_sync_not_paired_android
+                                        } else {
+                                            Res.string.library_sync_not_paired_desktop
+                                        },
+                                    )
+                                }
+
+                                else -> {
+                                    val names = librarySyncState.peers.joinToString { it.name }
+                                    librarySyncState.lastSyncAt?.let { stringResource(Res.string.library_sync_peer_synced, names, syncedAgo(it)) }
+                                        ?: stringResource(Res.string.library_sync_peer_not_synced, names)
+                                }
+                            },
+                        onClick = { showLibrarySyncDialog = true },
+                    )
+                }
+            }
+            item(key = "appearance_top") {
+                if (phone && (page == PhoneSettingsPage.APPEARANCE || (page == null && searchText.isNotEmpty()))) {
+                    PhoneAppearance(sharedViewModel)
+                }
+            }
+            section("user_interface") {
+                Column {
                     SettingGroup(title = stringResource(Res.string.user_interface)) {
                         val themeModeLabels =
                             listOf(
@@ -1322,7 +1350,7 @@ private fun SettingScreenContent(
                     }
                 }
             }
-            item(key = "content") {
+            section("content") {
                 SettingGroup(title = stringResource(Res.string.content)) {
                     SettingItem(
                         title = stringResource(Res.string.youtube_account),
@@ -1805,7 +1833,7 @@ private fun SettingScreenContent(
             }
             if (getPlatform() == Platform.iOS) {
                 // iOS has no system equalizer to choose, so its Audio group carries only the two switches.
-                item(key = "audio") {
+                section("audio") {
                     SettingGroup(title = stringResource(Res.string.audio)) {
                         SettingItem(
                             title = stringResource(Res.string.normalize_volume),
@@ -1821,7 +1849,7 @@ private fun SettingScreenContent(
                 }
             }
             if (getPlatform() == Platform.Android) {
-                item(key = "audio") {
+                section("audio") {
                     SettingGroup(title = stringResource(Res.string.audio)) {
                         SettingItem(
                             title = stringResource(Res.string.normalize_volume),
@@ -1881,7 +1909,7 @@ private fun SettingScreenContent(
                     }
                 }
             }
-            item(key = "playback") {
+            section("playback") {
                 SettingGroup(title = stringResource(Res.string.playback)) {
                     // Under Playback rather than Audio because that whole group sits inside an
                     // Android-only branch — "Open system equalizer" is an Android feature — and this
@@ -2099,7 +2127,7 @@ private fun SettingScreenContent(
             // Deliberately not part of "storage" further down, which is Android-only: tracking and the
             // rows it leaves behind exist on Desktop just the same. The switch that produces the history
             // and the button that erases it belong together.
-            item(key = "listening_history") {
+            section("listening_history") {
                 SettingGroup(title = stringResource(Res.string.listening_history)) {
                     SettingItem(
                         title = stringResource(Res.string.local_tracking_title),
@@ -2129,7 +2157,7 @@ private fun SettingScreenContent(
                     )
                 }
             }
-            item(key = "lyrics") {
+            section("lyrics") {
                 SettingGroup(title = stringResource(Res.string.lyrics)) {
                     SettingItem(
                         title = stringResource(Res.string.lyrics_sources),
@@ -2290,7 +2318,7 @@ private fun SettingScreenContent(
                     )
                 }
             }
-            item(key = "AI") {
+            section("AI") {
                 SettingGroup(title = stringResource(Res.string.ai)) {
                     SettingItem(
                         title = stringResource(Res.string.ai_provider),
@@ -2446,7 +2474,7 @@ private fun SettingScreenContent(
                     )
                 }
             }
-            item(key = "spotify") {
+            section("spotify") {
                 SettingGroup(title = stringResource(Res.string.spotify)) {
                     SettingItem(
                         // The title follows the state: a row that still reads "Log in" while logged in
@@ -2495,7 +2523,7 @@ private fun SettingScreenContent(
                     )
                 }
             }
-            item(key = "discord") {
+            section("discord") {
                 SettingGroup(title = stringResource(Res.string.discord_integration)) {
                     SettingItem(
                         title =
@@ -2531,7 +2559,7 @@ private fun SettingScreenContent(
             // Hidden entirely when the build carries no Last.fm credentials — a FOSS build, or a full
             // build whose local.properties has no key.
             if (viewModel.lastfmAvailable) {
-                item(key = "lastfm") {
+                section("lastfm") {
                     SettingGroup(title = stringResource(Res.string.lastfm_integration)) {
                         SettingItem(
                             title =
@@ -2566,7 +2594,7 @@ private fun SettingScreenContent(
                 }
             }
             // ListenBrainz needs no app credentials, so unlike Last.fm it shows in every build.
-            item(key = "listenbrainz") {
+            section("listenbrainz") {
                 SettingGroup(title = stringResource(Res.string.listenbrainz)) {
                     SettingItem(
                         title =
@@ -2617,7 +2645,7 @@ private fun SettingScreenContent(
                     )
                 }
             }
-            item(key = "sponsor_block") {
+            section("sponsor_block") {
                 SettingGroup(
                     title = stringResource(Res.string.sponsorBlock),
                     // The project's note sits under the card, where a grouped list keeps its explanations.
@@ -2693,7 +2721,7 @@ private fun SettingScreenContent(
                 }
             }
             if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) {
-                item(key = "storage") {
+                section("storage") {
                     SettingGroup(title = stringResource(Res.string.storage)) {
                         SettingItem(
                             title = stringResource(Res.string.player_cache),
@@ -3002,7 +3030,7 @@ private fun SettingScreenContent(
                     }
                 }
             }
-            item(key = "backup") {
+            section("backup") {
                 SettingGroup(
                     title = stringResource(Res.string.backup),
                     footer = {
@@ -3163,7 +3191,7 @@ private fun SettingScreenContent(
                     )
                 }
             }
-            item(key = "about_us") {
+            section("about_us") {
                 SettingGroup(title = stringResource(Res.string.about_us)) {
                     SettingItem(
                         title = stringResource(Res.string.version),
@@ -3271,7 +3299,7 @@ private fun SettingScreenContent(
                     )
                 }
             }
-            item(key = "developer_option") {
+            section("developer_option") {
                 SettingGroup(title = stringResource(Res.string.developer_option)) {
                     SettingItem(
                         title = stringResource(Res.string.app_log),
@@ -3928,7 +3956,8 @@ private fun SettingScreenContent(
         exit = fadeOut() + slideOutVertically(),
     ) {
         SettingTopBar(
-            onBack = { navController.navigateUp() },
+            onBack = onBack,
+            title = headerTitle,
             // The house recipe from AlbumScreen's bars, thinned: ultraThin's built-in tint stacked
             // on this page's dark ground read as a solid lid. 0.3 keeps the blur doing the work and
             // the tint only settling legibility.
@@ -3945,14 +3974,16 @@ private fun SettingScreenContent(
 @Composable
 private fun SettingTopBar(
     onBack: () -> Unit,
+    title: String,
+    large: Boolean = false,
     modifier: Modifier = Modifier,
     windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
 ) {
     TopAppBar(
         title = {
             Text(
-                text = stringResource(Res.string.settings),
-                style = typo().titleMedium,
+                text = title,
+                style = if (large) typo().headlineMedium.copy(fontSize = 27.sp, fontWeight = FontWeight.Bold) else typo().titleMedium,
             )
         },
         navigationIcon = {

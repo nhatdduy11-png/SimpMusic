@@ -77,17 +77,27 @@ internal fun PhoneProfile(nav: NavController) {
             }
         }
         if (!logged) ProfileRow(SimpIcons.Person, stringResource(Res.string.log_in)) { nav.navigate(LoginDestination) }
-        ProfileRow(SimpIcons.GraphicEq, stringResource(Res.string.phone_audio_lab), featured = true) { nav.navigate(AudioLabDestination) }
-        ProfileRow(SimpIcons.Tune, stringResource(Res.string.now_playing_style)) { editor = true }
-        ProfileRow(SimpIcons.Sensors, stringResource(Res.string.mix), if (!logged) stringResource(Res.string.log_in) else null) {
-            if (logged) nav.navigate(MixForYouDestination) else nav.navigate(LoginDestination)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PhoneSettingsCard(stringResource(Res.string.phone_audio_lab), SimpIcons.GraphicEq, Modifier.weight(1f)) {
+                nav.navigate(AudioLabDestination)
+            }
+            PhoneSettingsCard(stringResource(Res.string.now_playing_style), SimpIcons.Tune, Modifier.weight(1f)) {
+                editor = true
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PhoneSettingsCard(stringResource(Res.string.mix), SimpIcons.Sensors, Modifier.weight(1f)) {
+                if (logged) nav.navigate(MixForYouDestination) else nav.navigate(LoginDestination)
+            }
+            PhoneSettingsCard(stringResource(Res.string.settings), SimpIcons.Settings, Modifier.weight(1f)) {
+                nav.navigate(SettingsDestination)
+            }
         }
         val analytics = tracking == DataStoreManager.TRUE
         ProfileRow(SimpIcons.AutoGraph, stringResource(Res.string.analytics), if (analytics) null else stringResource(Res.string.local_tracking_title)) {
             if (analytics) nav.navigate(AnalyticsDestination) else nav.navigate(SettingsDestination)
         }
         ProfileRow(SimpIcons.Notifications, stringResource(Res.string.notification)) { nav.navigate(NotificationDestination) }
-        ProfileRow(SimpIcons.Settings, stringResource(Res.string.settings)) { nav.navigate(SettingsDestination) }
     }
 }
 
@@ -120,7 +130,7 @@ internal fun AudioLab(nav: NavController) {
     var expanded by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().background(Color.Black).statusBarsPadding()
-            .verticalScroll(rememberScrollState()).padding(16.dp),
+            .verticalScroll(rememberScrollState()).padding(bottom = LocalDockHeight.current).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         IconButton(onClick = { nav.popBackStack() }) {
