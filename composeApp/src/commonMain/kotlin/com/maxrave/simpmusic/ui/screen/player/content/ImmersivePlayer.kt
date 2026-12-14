@@ -1,6 +1,9 @@
 package com.maxrave.simpmusic.ui.screen.player.content
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -50,6 +53,10 @@ import com.maxrave.simpmusic.extension.lengthLabel
 import com.maxrave.simpmusic.ui.component.*
 import com.maxrave.simpmusic.ui.icon.*
 import com.maxrave.simpmusic.expect.ui.CoverFeather
+import com.maxrave.simpmusic.expect.ui.PlatformBackHandler
+import com.maxrave.simpmusic.viewModel.NowPlayingBottomSheetViewModel
+import com.maxrave.simpmusic.viewModel.NowPlayingBottomSheetUIEvent
+import org.koin.compose.viewmodel.koinViewModel
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.UIEvent
 import kotlinx.coroutines.launch
@@ -65,15 +72,24 @@ private class CoverFrame(val frame: RoundRect) : Shape {
 
 @Composable
 internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingContentActions, motion: PhoneMotion) {
-    if (state.isInPipMode) {
-        Box(Modifier.fillMaxSize().graphicsLayer { translationY = (1f - motion.fraction) * size.height }.background(Color.Black)) {
-            NowPlayingContentSpotify(state, actions)
-        }
-        return
-    }
     val video = state.screenData.canvasData == null && state.screenData.isVideo && state.shouldShowVideo
     var subtitles by remember { mutableStateOf(true) }
+    if (state.isInPipMode) {
+        PlayerCoverPage(state, actions, showVideo = video, showSubtitle = subtitles)
+        return
+    }
     var output by remember { mutableStateOf(false) }
+    var quickMenu by remember { mutableStateOf(false) }
+    var showTimer by remember { mutableStateOf(false) }
+    var showStyle by remember { mutableStateOf(false) }
+    PlatformBackHandler(enabled = quickMenu) { quickMenu = false }
+    if (showTimer) {
+        val timerViewModel: NowPlayingBottomSheetViewModel = koinViewModel()
+        SleepTimerBottomSheet(onDismiss = { showTimer = false }) {
+            timerViewModel.onUIEvent(NowPlayingBottomSheetUIEvent.SetSleepTimer(it))
+        }
+    }
+    if (showStyle) PlayerToolsSheet(PlayerTools.Style, state.screenData.thumbnailURL) { showStyle = false }
     if (output) AudioOutputSheetHost(castState = state.castState, onDismiss = { output = false })
     var audio by remember { mutableStateOf(false) }
     if (audio) PlayerToolsSheet(PlayerTools.Audio, state.screenData.thumbnailURL) { audio = false }
@@ -89,7 +105,8 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
         val short = room < 550.dp
         val roomForQuality = !short && maxWidth >= 345.dp
         val style = if (short || (video && motion.style != "video")) IMMERSIVE_STYLE else motion.style
-        val flagship = style == IMMERSIVE_STYLE && !short
+        val lyricStyle = style == "lyrics"
+        val flagship = !short && (style == IMMERSIVE_STYLE || style == POSTER_STYLE || lyricStyle)
         val disc = style == "turntable"
         val floating = style == FLOAT_STYLE || disc
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -98,16 +115,28 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
             floating -> minOf((room - 370.dp) * 0.85f, maxWidth - 36.dp).coerceAtLeast(1.dp)
             style == "video" -> maxWidth / state.videoAspectRatio.coerceAtLeast(1f)
             style == "ipod" -> maxHeight * 0.34f
+            flagship -> maxHeight * if (poster) 0.86f else 0.74f
             poster -> maxHeight
             else -> maxHeight * 0.59f
         }
-        val shade = androidx.compose.ui.graphics.lerp(Color.Black, state.startColor.value, if (floating) 0.42f else 0.22f)
+        val shade by animateColorAsState(
+            androidx.compose.ui.graphics.lerp(
+                Color(0xFF111116), state.startColor.value,
+                if (lyricStyle) 0.48f else if (floating) 0.32f else 0.20f,
+            ),
+            tween(420),
+            label = "player backdrop",
+        )
         val inset = if (floating) (maxWidth - playerHeight) / 2 else 0.dp
         val top = if (style == "video") (room * 0.3f - playerHeight / 2).coerceAtLeast(0.dp) else if (floating) WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 54.dp else 0.dp
         val reveal = Modifier.graphicsLayer { alpha = ((motion.fraction - 0.25f) / 0.75f).coerceIn(0f, 1f) }
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = motion.fraction }
-            .background(Brush.verticalGradient(0f to Color.Black, 0.59f to shade, 1f to Color.Black)))
-        Box(
+            .background(Brush.verticalGradient(
+                0f to (if (lyricStyle) shade else Color.Black),
+                0.54f to shade,
+                1f to androidx.compose.ui.graphics.lerp(shade, Color(0xFF101016), if (lyricStyle) 0.4f else 0.18f),
+            )))
+        if (!lyricStyle) Box(
             Modifier.padding(start = inset, end = inset, top = top).fillMaxWidth().height(playerHeight).graphicsLayer {
                 val start = motion.cover
                 val progress = motion.fraction
@@ -193,15 +222,17 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
             }
             if (!floating && style != "video") {
                 Box(Modifier.fillMaxSize().then(reveal).background(Brush.verticalGradient(
-                    0f to Color(0x99000000), 0.24f to Color.Transparent,
-                    (if (poster) 0.39f else 0.54f) to Color(0x30000000),
-                    (if (poster) 0.58f else 0.79f) to Color(0xD9000000),
-                    1f to if (poster) Color(0xEC000000) else shade,
+                    0f to Color(0x66000000), 0.29f to Color.Transparent,
+                    0.53f to Color(0x1F000000),
+                    0.79f to shade.copy(alpha = 0.82f), 1f to shade,
                 )))
             }
         }
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 18.dp)) {
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp).then(reveal), horizontalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+            .padding(horizontal = if (flagship && maxWidth >= 350.dp) 30.dp else 18.dp)) {
+            if (flagship) {
+                FlagshipHandle(actions.onDismiss, reveal)
+            } else Row(Modifier.fillMaxWidth().padding(top = 6.dp).then(reveal), horizontalArrangement = Arrangement.SpaceBetween) {
                 HeaderAction(onClick = actions.onDismiss) {
                     Icon(painterResource(Res.drawable.dino_expand_more), stringResource(Res.string.phone_collapse), tint = Color.White)
                 }
@@ -229,12 +260,21 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
                     Icon(painterResource(Res.drawable.dino_more_horiz), stringResource(Res.string.more), tint = Color.White)
                 }
             }
-            if (floating) {
+            if (lyricStyle) {
+                FlagshipLyricsHeader(state, actions, reveal)
+                Row(Modifier.weight(5f).fillMaxWidth().then(reveal), verticalAlignment = Alignment.Bottom) {
+                    FlagshipLyrics(state, actions, Modifier.weight(1f).fillMaxHeight())
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        FlagshipChevron { quickMenu = true }
+                        LikeButton(state, actions, heart, glass = true)
+                    }
+                }
+            } else if (floating) {
                 Spacer(Modifier.height(playerHeight + 22.dp))
             } else {
                 StyleFace(style, state, actions, Modifier.weight(if (short) 1f else 5f).fillMaxWidth().then(reveal))
             }
-            Row(
+            if (!lyricStyle) Row(
                 Modifier.fillMaxWidth().graphicsLayer {
                     alpha = ((motion.fraction - 0.24f) / 0.52f).coerceIn(0f, 1f)
                     translationY = (1f - motion.fraction) * size.height
@@ -252,12 +292,12 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
                     ) { (title, artist) ->
                         Column(Modifier.fillMaxWidth()) {
                             Text(title, color = Color.White, style = typo().titleLarge, fontWeight = FontWeight.Bold,
-                                maxLines = if (short) 1 else 2, overflow = TextOverflow.Ellipsis)
+                                maxLines = if (flagship || short) 1 else 2, overflow = TextOverflow.Ellipsis)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(artist, modifier = Modifier.weight(1f, fill = false)
                                     .clickable(onClick = actions.onNavigateToArtist).padding(vertical = 5.dp),
                                     color = Color(0xFFDFDFE3), style = typo().bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (roomForQuality) state.audioQualityLabel?.let { label ->
+                                if (!flagship && roomForQuality) state.audioQualityLabel?.let { label ->
                                     Text("  ·  " + label.substringBefore(" · "), color = Color.LightGray,
                                         fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.clickable(onClick = actions.onShowInfo).padding(vertical = 6.dp))
@@ -266,9 +306,16 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
                         }
                     }
                 }
-                LikeButton(state, actions, heart)
+                if (flagship && roomForQuality) state.audioCodec?.let { codec ->
+                    val shape = RoundedCornerShape(6.dp)
+                    Text(codec, color = Color.White, fontSize = 10.sp, maxLines = 1,
+                        modifier = Modifier.padding(start = 8.dp).clip(shape).border(1.dp, Color(0x66FFFFFF), shape)
+                            .clickable(onClick = actions.onShowInfo).padding(horizontal = 5.dp, vertical = 3.dp))
+                }
+                LikeButton(state, actions, heart, glass = flagship)
+                if (flagship) FlagshipChevron { quickMenu = true }
             }
-            Box(Modifier.fillMaxWidth().then(reveal)) { SeekLine(state, actions) }
+            Box(Modifier.fillMaxWidth().then(reveal)) { SeekLine(state, actions, thick = flagship) }
             Spacer(Modifier.weight(1f))
             if (style == "ipod") {
                 Box(Modifier.align(Alignment.CenterHorizontally).size(190.dp).background(Color(0xFF252529), CircleShape).then(reveal)) {
@@ -283,7 +330,7 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
                 }
             } else PhoneTransportRow(state, actions, motion)
             Spacer(Modifier.weight(1f))
-            Row(
+            if (!flagship) Row(
                 Modifier.fillMaxWidth().then(reveal).padding(bottom = if (short) 8.dp else 0.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
@@ -325,19 +372,36 @@ internal fun ImmersivePlayer(state: NowPlayingContentState, actions: NowPlayingC
                     }
                 }
             }
-            if (flagship) {
-                FlagshipBar(actions, reveal) { output = true }
-            } else if (!short) {
-                PlayerPageCards(state, actions, reveal)
-            }
+            if (!short) PlayerPageCards(state, actions, reveal, startOnQueue = lyricStyle)
         }
         if (heart.active) key(heart) { FlyingHeart(heart) }
+        if (flagship) {
+            val items = buildList {
+                add(FlagshipMenuItem(stringResource(Res.string.more), SimpIcons.MoreVert, actions.onShowMoreSheet))
+                add(FlagshipMenuItem(stringResource(Res.string.sleep_timer_off), SimpIcons.AccessAlarm) { showTimer = true })
+                if (state.screenData.isVideo) {
+                    add(FlagshipMenuItem(stringResource(Res.string.music_video), SimpIcons.PlayCircle, actions.onEnterFullscreenVideo))
+                }
+                val repeatLabel = when (state.controllerState.repeatState) {
+                    is RepeatState.One -> Res.string.repeat_one
+                    is RepeatState.None -> Res.string.repeat_off
+                    else -> Res.string.repeat_all
+                }
+                add(FlagshipMenuItem(stringResource(repeatLabel), SimpIcons.Repeat) { actions.onUIEvent(UIEvent.Repeat) })
+                add(FlagshipMenuItem(stringResource(Res.string.shuffle), SimpIcons.Shuffle) { actions.onUIEvent(UIEvent.Shuffle) })
+                add(FlagshipMenuItem(stringResource(Res.string.audio_output), SimpIcons.MusicCast) { output = true })
+                add(FlagshipMenuItem(stringResource(Res.string.phone_audio_lab), SimpIcons.GraphicEq) { audio = true })
+                add(FlagshipMenuItem(stringResource(Res.string.comments), SimpIcons.CommentOutline, actions.onShowComments))
+                add(FlagshipMenuItem(stringResource(Res.string.now_playing_style), SimpIcons.Tune) { showStyle = true })
+            }
+            FlagshipQuickMenu(quickMenu, items, onDismiss = { quickMenu = false })
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SeekLine(state: NowPlayingContentState, actions: NowPlayingContentActions) {
+internal fun SeekLine(state: NowPlayingContentState, actions: NowPlayingContentActions, thick: Boolean = false) {
     val timeline = state.timelineState
     val fraction = (state.sliderValue / 100f).coerceIn(0f, 1f)
     Column {
@@ -356,7 +420,7 @@ internal fun SeekLine(state: NowPlayingContentState, actions: NowPlayingContentA
                 modifier = Modifier.fillMaxWidth().height(40.dp),
                 thumb = { Spacer(Modifier.size(0.dp)) },
                 track = {
-                    Box(Modifier.fillMaxWidth().height((4f + 5f * lift).dp).clip(CircleShape).background(Color(0x42FFFFFF))) {
+                    Box(Modifier.fillMaxWidth().height(((if (thick) 7f else 4f) + 5f * lift).dp).clip(CircleShape).background(Color(0x42FFFFFF))) {
                         Box(Modifier.fillMaxWidth((timeline.bufferedPercent / 100f).coerceIn(0f, 1f)).fillMaxHeight().background(Color.Gray))
                         Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Color.White))
                     }
@@ -371,15 +435,20 @@ internal fun SeekLine(state: NowPlayingContentState, actions: NowPlayingContentA
 }
 
 @Composable
-private fun LikeButton(state: NowPlayingContentState, actions: NowPlayingContentActions, heart: HeartFlight) {
+private fun LikeButton(state: NowPlayingContentState, actions: NowPlayingContentActions, heart: HeartFlight, glass: Boolean = false) {
     val liked = state.controllerState.isLiked
     PhoneAction(modifier = Modifier.onGloballyPositioned { heart.target = it.boundsInRoot().center }, onClick = {
         heart.active = !liked
         actions.onUIEvent(UIEvent.ToggleLike)
     }) {
-        Icon(if (liked) SimpIcons.Favorite else SimpIcons.FavoriteBorder, stringResource(Res.string.like),
-            Modifier.graphicsLayer { scaleX = heart.landing.value; scaleY = scaleX },
-            tint = if (liked) Color(0xFFFF7094) else Color.White)
+        Box(
+            Modifier.size(34.dp).background(if (glass) Color(0x45FFFFFF) else Color.Transparent, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(if (liked) SimpIcons.Favorite else SimpIcons.FavoriteBorder, stringResource(Res.string.like),
+                Modifier.size(if (glass) 20.dp else 24.dp).graphicsLayer { scaleX = heart.landing.value; scaleY = scaleX },
+                tint = if (liked && !glass) Color(0xFFFF7094) else Color.White)
+        }
     }
 }
 
@@ -445,6 +514,16 @@ private fun JumpTen(state: NowPlayingContentState, actions: NowPlayingContentAct
         Text(if (forward) "+10 s" else "−10 s",
             Modifier.graphicsLayer { rotationZ = direction * 32f * rotation.value },
             color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun FlagshipChevron(onClick: () -> Unit) {
+    PhoneAction(onClick) {
+        Box(Modifier.size(34.dp).background(Color(0x45FFFFFF), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(painterResource(Res.drawable.dino_expand_more), stringResource(Res.string.more),
+                modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = 180f }, tint = Color.White)
+        }
     }
 }
 

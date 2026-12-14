@@ -656,6 +656,14 @@ fun NowPlayingScreenContent(
             isExpanded = isExpanded,
             dismissIcon = dismissIcon,
             audioQualityLabel = formatState.toAudioQualityLabel(),
+            audioCodec = formatState?.takeIf { it.videoId == commentsVideoId }?.codecs?.let { codec ->
+                when {
+                    codec.contains("opus", ignoreCase = true) -> "OPUS"
+                    codec.contains("mp4a", ignoreCase = true) -> "AAC"
+                    codec.contains("flac", ignoreCase = true) -> "FLAC"
+                    else -> null
+                }
+            },
             lyricsOffsetMs = lyricsOffsetMs.toLong(),
             videoAspectRatio = rememberVideoAspectRatio(MAIN_PLAYER) ?: 16f / 9,
             videoId = commentsVideoId,

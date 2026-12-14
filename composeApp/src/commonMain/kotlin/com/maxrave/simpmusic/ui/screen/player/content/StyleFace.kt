@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.maxrave.domain.extension.now
-import com.maxrave.simpmusic.ui.component.LyricsView
 import com.maxrave.simpmusic.ui.theme.glassPress
 import com.maxrave.simpmusic.viewModel.UIEvent
 import kotlinx.coroutines.delay
@@ -43,10 +42,6 @@ internal fun StyleFace(style: String, state: NowPlayingContentState, actions: No
     Box(modifier, contentAlignment = Alignment.BottomCenter) {
         when (style) {
             "ipod" -> AlbumFlow(state, actions)
-            "lyrics" -> state.screenData.lyricsData?.let {
-                LyricsView(it, state.timelineFlow, { position -> actions.onUIEvent(UIEvent.UpdateProgress(position)) },
-                    Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.64f)))
-            }
             "bedside", "bedside_tiles" -> {
                 val time by produceState(now().time) {
                     while (true) {

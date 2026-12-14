@@ -266,17 +266,20 @@ fun AppleMusicLyricsLineItem(
     // would just look like a mistake.
     romanizedWords: String? = null,
     modifier: Modifier = Modifier,
+    fontSize: TextUnit = AppleMusicLyricFontSize,
+    lineHeight: TextUnit = AppleMusicLyricLineHeight,
+    lineGap: androidx.compose.ui.unit.Dp = AppleMusicLyricGap,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        Spacer(modifier = Modifier.height(AppleMusicLyricGap))
+        Spacer(modifier = Modifier.height(lineGap))
         LyricText(
             text = originalWords,
             modifier = Modifier.fillMaxWidth(),
             color = if (isCurrent) Color.White else AppleMusicInactiveLineColor,
             style =
                 typo().headlineLarge.copy(
-                    fontSize = AppleMusicLyricFontSize,
-                    lineHeight = AppleMusicLyricLineHeight,
+                    fontSize = fontSize,
+                    lineHeight = lineHeight,
                 ),
         )
         if (romanizedWords != null) {
@@ -312,6 +315,6 @@ fun AppleMusicLyricsLineItem(
                 color = if (isCurrent) AppleMusicTranslatedColor else AppleMusicInactiveLineColor,
             )
         }
-        Spacer(modifier = Modifier.height(AppleMusicLyricGap))
+        Spacer(modifier = Modifier.height(lineGap))
     }
 }

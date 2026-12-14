@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.maxrave.domain.manager.DataStoreManager
 import com.maxrave.domain.data.model.lyrics.RomanizationDictionaryState
@@ -438,6 +439,7 @@ fun LyricsView(
     footerContent: (@Composable () -> Unit)? = null,
     dataStoreManager: DataStoreManager = koinInject(),
     romanizer: LyricsRomanizerRepository = koinInject(),
+    embedded: Boolean = false,
 ) {
     val listState = rememberLazyListState()
     // AMLL drops blur to zero while the user is scrolling by hand (resolveBlurLevel:
@@ -465,8 +467,11 @@ fun LyricsView(
     // carried to another device, can still hold APPLE_MUSIC on a phone that cannot draw it.
     val lyricsStyle = currentLyricStyle(dataStoreManager)
     val phone = LocalPhonePlayer.current != null
-    val depth = lyricsStyle == DataStoreManager.LYRICS_STYLE_APPLE_MUSIC && isLyricsBlurSupported()
+    val depth = !embedded && lyricsStyle == DataStoreManager.LYRICS_STYLE_APPLE_MUSIC && isLyricsBlurSupported()
     val largeLyrics = phone || depth
+    val lyricFontSize = if (embedded) 21.sp else if (phone) 25.sp else AppleMusicLyricFontSize
+    val lyricLineHeight = if (embedded) 28.sp else if (phone) 32.sp else AppleMusicLyricLineHeight
+    val lyricGap = if (embedded) 9.dp else if (phone) 14.dp else AppleMusicLyricGap
 
     // Read here for the same reason the style is: all four call sites want the user's one choice,
     // so threading it through each of them would be four copies of the same lookup. The stored
@@ -690,8 +695,8 @@ fun LyricsView(
                                         romanizedWords = romanizedWords,
                                         currentTimeMs = current.current - lyricsOffsetMs,
                                         isCurrent = index == currentLineIndex,
-                                        customFontSize = if (largeLyrics) AppleMusicLyricFontSize else null,
-                                        glow = if (largeLyrics && index == currentLineIndex) AppleMusicActiveLineGlow else null,
+                                        customFontSize = if (largeLyrics) lyricFontSize else null,
+                                        glow = if (!embedded && largeLyrics && index == currentLineIndex) AppleMusicActiveLineGlow else null,
                                         pendingColorOverride = if (phone && index != currentLineIndex) Color.White else if (largeLyrics) AppleMusicPendingWordColor else null,
                                         translatedColorOverride = if (largeLyrics) AppleMusicTranslatedColor else null,
                                         translatedStyleOverride =
@@ -703,7 +708,7 @@ fun LyricsView(
                                             } else {
                                                 null
                                             },
-                                        customPadding = if (largeLyrics) AppleMusicLyricGap else 12.dp,
+                                        customPadding = if (largeLyrics) lyricGap else 12.dp,
                                         wrappedLineSpacing = if (largeLyrics) AppleMusicWrappedLineSpacing else 0.dp,
                                         // Apple takes its click from the wrapper Column below, which
                                         // covers the translation too; a click here as well would put
@@ -728,6 +733,9 @@ fun LyricsView(
                                         // be here too: [allLinesCurrent] already lifts this line's
                                         // opacity to full through appleMusicLyricFocus, so without it
                                         // the line would come out fully opaque in grey ink.
+                                        fontSize = lyricFontSize,
+                                        lineHeight = lyricLineHeight,
+                                        lineGap = lyricGap,
                                         isCurrent = phone || index == currentLineIndex || allLinesCurrent,
                                         romanizedWords = romanizedWords,
                                     )
@@ -760,6 +768,9 @@ fun LyricsView(
                                     // [allLinesCurrent] is the narrow version: it fires only when the
                                     // timestamps genuinely cannot order anything, i.e. an unsynced
                                     // sheet, where every line being current is the wanted result.
+                                    fontSize = lyricFontSize,
+                                    lineHeight = lyricLineHeight,
+                                    lineGap = lyricGap,
                                     isCurrent = phone || index == currentLineIndex || allLinesCurrent,
                                 )
                             }
@@ -848,7 +859,7 @@ fun LyricsView(
                                             fadeLines = !phone,
                                         ),
                             ) {
-                                Box(modifier = Modifier.padding(horizontal = AppleMusicLyricPaddingX)) {
+                                Box(modifier = Modifier.padding(horizontal = if (embedded) 2.dp else AppleMusicLyricPaddingX)) {
                                     renderLine()
                                 }
                             }

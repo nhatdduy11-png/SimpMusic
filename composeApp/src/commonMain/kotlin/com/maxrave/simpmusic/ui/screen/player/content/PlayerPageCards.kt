@@ -10,6 +10,11 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
+import simpmusic.composeapp.generated.resources.transport_next
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -37,15 +42,20 @@ import simpmusic.composeapp.generated.resources.lyrics
 import simpmusic.composeapp.generated.resources.queue
 
 @Composable
-internal fun PlayerPageCards(state: NowPlayingContentState, actions: NowPlayingContentActions, modifier: Modifier) {
+internal fun PlayerPageCards(
+    state: NowPlayingContentState,
+    actions: NowPlayingContentActions,
+    modifier: Modifier,
+    startOnQueue: Boolean = false,
+) {
     val travel = with(LocalDensity.current) { 70.dp.toPx() }
-    var queueFront by remember { mutableStateOf(false) }
+    var queueFront by remember(startOnQueue) { mutableStateOf(startOnQueue) }
     var pull by remember { mutableFloatStateOf(0f) }
-    val settled = remember { androidx.compose.animation.core.Animatable(0f) }
+    val settled = remember(startOnQueue) { androidx.compose.animation.core.Animatable(if (startOnQueue) 1f else 0f) }
     LaunchedEffect(queueFront) {
         settled.animateTo(if (queueFront) 1f else 0f, spring(0.78f, 340f))
     }
-    val progress = remember(travel) { {
+    val progress = remember(travel, settled) { {
         val fraction = (pull / travel).coerceIn(0f, 1f)
         if (queueFront) settled.value * (1f - fraction) else settled.value + (1f - settled.value) * fraction
     } }
@@ -81,13 +91,22 @@ internal fun PlayerPageCards(state: NowPlayingContentState, actions: NowPlayingC
                     scaleX = 0.94f + 0.06f * f
                     scaleY = scaleX
                     rotationX = arc * if (lyrics) -9f else 9f
-                }.clip(RoundedCornerShape(18.dp)).background(if (front) Color(0xFF202024) else Color(0xFF343439))
+                }.clip(RoundedCornerShape(20.dp)).background(Brush.verticalGradient(
+                    listOf(Color(0x30FFFFFF), Color(0x0FFFFFFF)),
+                )).border(1.dp, Color(0x19FFFFFF), RoundedCornerShape(20.dp))
                     .clickable(enabled = front, onClick = if (lyrics) openLyrics else openQueue).padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (!front) return@Row
-                Icon(painterResource(if (lyrics) Res.drawable.dino_flagship_lyrics else Res.drawable.dino_flagship_queue), label, Modifier.size(20.dp), tint = Color.White)
+                val image = next?.thumbnails?.lastOrNull()?.url
+                if (!lyrics && image != null) {
+                    AsyncImage(image, contentDescription = null, contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)))
+                } else {
+                    Icon(painterResource(if (lyrics) Res.drawable.dino_flagship_lyrics else Res.drawable.dino_flagship_queue),
+                        label, Modifier.size(20.dp), tint = Color.White)
+                }
                 AnimatedContent(
                     targetState = preview ?: label,
                     modifier = Modifier.weight(1f),
@@ -97,7 +116,14 @@ internal fun PlayerPageCards(state: NowPlayingContentState, actions: NowPlayingC
                     },
                     label = "player preview",
                 ) { text ->
-                    Text(text, color = Color.White, style = typo().titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Column {
+                        if (!lyrics && next != null) {
+                            Text(stringResource(Res.string.transport_next), color = Color(0xC0FFFFFF),
+                                style = typo().bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Text(text, color = Color.White, style = typo().titleSmall,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
                 PhoneAction(onClick = { queueFront = !queueFront }) {
                     Icon(

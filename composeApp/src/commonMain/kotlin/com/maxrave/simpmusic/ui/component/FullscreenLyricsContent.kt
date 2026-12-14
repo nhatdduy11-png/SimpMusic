@@ -1281,7 +1281,7 @@ private fun FullscreenLyricsList(
 }
 
 // Mochy LyricsScreen fades the edges of the scrolling viewport while keeping the controls sharp.
-private fun Modifier.lyricsViewportFade(): Modifier =
+internal fun Modifier.lyricsViewportFade(): Modifier =
     graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
         val mask = Brush.verticalGradient(0f to Color.Transparent, 0.10f to Color.Black,
             0.68f to Color.Black, 1f to Color.Transparent)
