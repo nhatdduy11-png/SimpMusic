@@ -385,7 +385,7 @@
     <string name="reverb_help_predelay_meaning">प्री-डिले रिवर्ब शुरू होने से पहले की चुप्पी है। लंबा अंतराल मूल आवाज़ को साफ़ रखता है और दीवारों को दूर ले जाता है।</string>
     <string name="reverb_help_damping_meaning">डैम्पिंग वह बिंदु है जहाँ टेल ट्रेबल खोना शुरू करती है। जैसे हवा और नरम सतहें ऊँची आवाज़ सोख लेती हैं, वैसे ही यह फीकी होते-होते और गहरी होती जाती है।</string>
     <string name="reverb_help_mix">मिक्स वेट हिस्सा है: स्लाइडर तय करता है कि मूल सिग्नल के मुकाबले आप कमरे की कितनी आवाज़ सुनें, Android और डेस्कटॉप पर एक जैसा।</string>
-    <string name="sync_follow_to_youtube_description">SimpMusic में किसी कलाकार को फ़ॉलो करने पर आपके YouTube खाते से उनका चैनल भी सब्सक्राइब हो जाता है</string>
+    <string name="sync_follow_to_youtube_description">Dino Music में किसी कलाकार को फ़ॉलो करने पर आपके YouTube खाते से उनका चैनल भी सब्सक्राइब हो जाता है</string>
     <string name="sync_follow_failed">आपकी YouTube सदस्यता अपडेट नहीं हो सकी</string>
     <string name="subscribed_on_youtube">YouTube पर सब्सक्राइब किया</string>
     <string name="unsubscribed_on_youtube">YouTube पर अनसब्सक्राइब किया</string>
@@ -406,7 +406,7 @@
     <string name="enable_spotify_lyrics">Spotify लिरिक्स सक्षम करें</string>
     <string name="spotify_lyrícs_info">बिना अनुवाद के अधिक गीत</string>
     <string name="enable_canvas">कैनवास सक्षम करें</string>
-    <string name="canvas_info">SimpMusic में Spotify कैनवास दिखाएं</string>
+    <string name="canvas_info">Dino Music में Spotify कैनवास दिखाएं</string>
     <string name="enable_animated_artwork">एनिमेटेड आर्टवर्क</string>
     <string name="animated_artwork_info">Canvas की जगह एल्बम का एनिमेटेड कवर चलाएँ। किसी खाते की ज़रूरत नहीं। जिन एल्बम में यह नहीं है, उनमें स्थिर कवर रहेगा।</string>
     <string name="spotify_lyrics_provider">गीत Spotify द्वारा प्रदान किए गए</string>
@@ -487,7 +487,7 @@
     <string name="loading">लोड हो रहा है</string>
     <string name="updating">अपडेट हो रहा है</string>
     <string name="go_to_log_in_page">लॉग इन पेज पर जाएं</string>
-    <string name="log_in_warning">अब YouTube Music को संगीत स्ट्रीम करने के लिए आपको लॉग इन करने की आवश्यकता है, Piped इंस्टेंस कभी-कभी काम नहीं कर सकता है। आपको SimpMusic के साथ बेहतर अनुभव प्राप्त करने के लिए YouTube में लॉग इन करना चाहिए।</string>
+    <string name="log_in_warning">अब YouTube Music को संगीत स्ट्रीम करने के लिए आपको लॉग इन करने की आवश्यकता है, Piped इंस्टेंस कभी-कभी काम नहीं कर सकता है। आपको Dino Music के साथ बेहतर अनुभव प्राप्त करने के लिए YouTube में लॉग इन करना चाहिए।</string>
     <string name="spotify_canvas_cache">स्पॉटिफाए कैनवास कैश</string>
     <string name="clear_canvas_cache">कैनवास कैश साफ़ करें</string>
     <string name="listening_history">सुनने का इतिहास</string>
@@ -772,7 +772,7 @@
     <string name="downvote">डाउनवोट</string>
     <string name="vote_submitted">इन लिरिक्स के लिए वोट करने का धन्यवाद!</string>
     <string name="vote_error">सबमिट नहीं हो सका</string>
-    <string name="open_app">SimpMusic खोलें</string>
+    <string name="open_app">Dino Music खोलें</string>
     <string name="close_miniplayer">मिनी-प्लेयर बंद करें</string>
     <string name="open_miniplayer">मिनी-प्लेयर खोलें</string>
     <string name="quit_app">ऐप बंद करें</string>
@@ -870,13 +870,13 @@
     <string name="lt_room_code_incomplete">रूम कोड दर्ज करें, %1$d अक्षर और अंक</string>
     <string name="lt_show_qr">QR कोड दिखाएँ</string>
     <string name="lt_qr_title">जुड़ने के लिए स्कैन करें</string>
-    <string name="lt_qr_desc">इसे SimpMusic में स्कैन करें, या उस फ़ोन के कैमरा ऐप से जिसमें SimpMusic इंस्टॉल हो। सभी को एक ही सर्वर पर होना चाहिए।</string>
+    <string name="lt_qr_desc">इसे Dino Music में स्कैन करें, या उस फ़ोन के कैमरा ऐप से जिसमें Dino Music इंस्टॉल हो। सभी को एक ही सर्वर पर होना चाहिए।</string>
     <string name="lt_scan_qr">QR कोड स्कैन करें</string>
     <string name="lt_scan_qr_image">इमेज से QR कोड पढ़ें</string>
     <string name="lt_scan_hint">कैमरा रूम के QR कोड की ओर करें</string>
     <string name="lt_scan_not_a_room">वह QR कोड साथ में सुनें का रूम नहीं है</string>
     <string name="lt_scan_unreadable">उस इमेज में साथ में सुनें का कोई QR कोड नहीं मिला</string>
-    <string name="lt_scan_camera_needed">SimpMusic कैमरे का इस्तेमाल सिर्फ़ रूम का QR कोड स्कैन करने के लिए करता है।</string>
+    <string name="lt_scan_camera_needed">Dino Music कैमरे का इस्तेमाल सिर्फ़ रूम का QR कोड स्कैन करने के लिए करता है।</string>
     <string name="lt_scan_camera_blocked">SimpMusic के लिए कैमरा एक्सेस बंद है। कोड स्कैन करने के लिए इसे सेटिंग्स में चालू करें।</string>
     <string name="lt_already_in_room">दूसरे रूम में जुड़ने से पहले यह रूम छोड़ें</string>
     <string name="share_lyrics">लिरिक्स साझा करें</string>

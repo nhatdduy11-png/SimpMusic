@@ -167,7 +167,7 @@
     <string name="albums_inArtist">Albumit</string>
     <string name="singles_inArtist">Singlet</string>
     <string name="fans_might_also_like_inArtist">Fanit saattavat pitää myös näistä</string>
-    <string name="crash_log">SimpMusic kaatui. Anteeksi tästä ongelmasta.\nLähetä kaatumisloki kehittäjälle</string>
+    <string name="crash_log">Dino Music kaatui. Anteeksi tästä ongelmasta.\nLähetä kaatumisloki kehittäjälle</string>
     <string name="crash">Kaatuminen</string>
     <string name="send">Lähetä</string>
     <string name="mail_subject">Ilmoita ohjelman kaatumisesta</string>
@@ -228,7 +228,7 @@
     <string name="save">Tallenna</string>
     <string name="crop_cover">Rajaa kansikuva</string>
     <string name="saved">Tallennettu</string>
-    <string name="sponsor_block_intro">SponsorBlock on joukkoistettu järjestelmä YouTube-videoiden ärsyttävien osien ohittamiseen.\nLisätietoja: https://sponsor.ajay.app/\nSimpMusicissa SponsorBlock on käytettävissä vain, kun laite on online-tilassa</string>
+    <string name="sponsor_block_intro">SponsorBlock on joukkoistettu järjestelmä YouTube-videoiden ärsyttävien osien ohittamiseen.\nLisätietoja: https://sponsor.ajay.app/\nDino Musicissa SponsorBlock on käytettävissä vain, kun laite on online-tilassa</string>
     <string name="skip_sponsor_part_of_video">Ohita videon sponsoriosa</string>
     <string name="customactivityoncrash_error_activity_error_occurred_explanation">Tapahtui odottamaton virhe. Pahoittelemme.</string>
     <string name="customactivityoncrash_error_activity_restart_app">Käynnistä sovellus uudelleen</string>
@@ -269,7 +269,7 @@
     <string name="saved_to_local_playlist">Tallennettu paikalliseen soittolistaan</string>
     <string name="if_you_want_to_unsync_this_playlist_please_go_to_local_playlist">jos haluat poistaa tämän soittolistan synkronoinnin, avaa paikallinen soittolista</string>
     <string name="log_in_to_get_YouTube_playlist">Kirjaudu sisään saadaksesi YouTube-soittolistan</string>
-    <string name="sync_playlist_warning">SimpMusic luo YouTube Musiciin soittolistan automaattisesti. Haluatko jatkaa?</string>
+    <string name="sync_playlist_warning">Dino Music luo YouTube Musiciin soittolistan automaattisesti. Haluatko jatkaa?</string>
     <string name="syncing">Synkronoidaan</string>
     <string name="unsync_playlist_warning">"Poistetaanko soittolistan synkronointi käytöstä? Tätä soittolistaa ei poisteta YouTube Musicista "</string>
     <string name="unsyncing">Synkronointia poistetaan</string>
@@ -285,7 +285,7 @@
     <string name="email">Sähköposti</string>
     <string name="password">Salasana</string>
     <string name="please_enter_your_email_and_password">Syötä sähköpostiosoitteesi ja salasanasi</string>
-    <string name="translation_language_message">Kirjoita kielikoodi (esim: en) (2 kirjainta). Jos haluat asettaa kielen samaksi kuin SimpMusicissa, jätä kenttä tyhjäksi.</string>
+    <string name="translation_language_message">Kirjoita kielikoodi (esim: en) (2 kirjainta). Jos haluat asettaa kielen samaksi kuin Dino Musicissa, jätä kenttä tyhjäksi.</string>
     <string name="invalid_language_code">Virheellinen kielikoodi</string>
     <string name="lyrics_provider_youtube">YouTuben tarjoamat sanoitukset</string>
     <string name="lyrics_provider_betterlyrics">Sanoitukset: BetterLyrics</string>
@@ -385,7 +385,7 @@
     <string name="reverb_help_predelay_meaning">Esiviive on hiljaisuus ennen kaiunnan alkua. Pidempi tauko pitää kuivan äänen selkeänä ja siirtää seiniä kauemmas.</string>
     <string name="reverb_help_damping_meaning">Vaimennus on kohta, josta häntä alkaa menettää diskanttia. Se tummuu vaimetessaan, aivan kuten ilma ja pehmeät pinnat imevät korkeita taajuuksia.</string>
     <string name="reverb_help_mix">Miksaus on käsitellyn äänen osuus: liukusäädin määrää, kuinka paljon tilaa kuulet suhteessa kuivaan signaaliin, samalla tavalla Androidilla ja Desktopilla.</string>
-    <string name="sync_follow_to_youtube_description">Kun seuraat artistia SimpMusicissa, tilaat samalla hänen kanavansa YouTube-tililläsi</string>
+    <string name="sync_follow_to_youtube_description">Kun seuraat artistia Dino Musicissa, tilaat samalla hänen kanavansa YouTube-tililläsi</string>
     <string name="sync_follow_failed">YouTube-tilausta ei voitu päivittää</string>
     <string name="subscribed_on_youtube">Tilattu YouTubessa</string>
     <string name="unsubscribed_on_youtube">Tilaus peruttu YouTubessa</string>
@@ -406,7 +406,7 @@
     <string name="enable_spotify_lyrics">Ota Spotify-sanoitukset käyttöön</string>
     <string name="spotify_lyrícs_info">Lisää sanoituksia ilman käännöstä</string>
     <string name="enable_canvas">Ota Canvas käyttöön</string>
-    <string name="canvas_info">Näytä Spotify Canvas SimpMusicissa</string>
+    <string name="canvas_info">Näytä Spotify Canvas Dino Musicissa</string>
     <string name="enable_animated_artwork">Animoitu kansikuva</string>
     <string name="animated_artwork_info">Toistaa albumin animoidun kannen Canvasin sijaan. Tiliä ei tarvita. Albumeissa, joilla sellaista ei ole, näkyy tavallinen kansikuva.</string>
     <string name="spotify_lyrics_provider">Sanoitukset: Spotify</string>
@@ -487,7 +487,7 @@
     <string name="loading">Ladataan</string>
     <string name="updating">Päivitetään</string>
     <string name="go_to_log_in_page">Siirry kirjautumissivulle</string>
-    <string name="log_in_warning">YouTube Music vaatii nyt kirjautumisen musiikin suoratoistoon, eikä Piped Instance aina toimi. Kirjaudu YouTubeen, niin SimpMusic toimii paremmin.</string>
+    <string name="log_in_warning">YouTube Music vaatii nyt kirjautumisen musiikin suoratoistoon, eikä Piped Instance aina toimi. Kirjaudu YouTubeen, niin Dino Music toimii paremmin.</string>
     <string name="spotify_canvas_cache">Spotify Canvasin välimuisti</string>
     <string name="clear_canvas_cache">Tyhjennä Canvasin välimuisti</string>
     <string name="listening_history">Kuunteluhistoria</string>
@@ -772,7 +772,7 @@
     <string name="downvote">Miinusääni</string>
     <string name="vote_submitted">Kiitos, että äänestit näitä sanoituksia!</string>
     <string name="vote_error">Lähetys epäonnistui</string>
-    <string name="open_app">Avaa SimpMusic</string>
+    <string name="open_app">Avaa Dino Music</string>
     <string name="close_miniplayer">Sulje minisoitin</string>
     <string name="open_miniplayer">Avaa minisoitin</string>
     <string name="quit_app">Lopeta sovellus</string>
@@ -870,13 +870,13 @@
     <string name="lt_room_code_incomplete">Anna huoneen koodi, %1$d kirjainta ja numeroa</string>
     <string name="lt_show_qr">Näytä QR-koodi</string>
     <string name="lt_qr_title">Liity skannaamalla</string>
-    <string name="lt_qr_desc">Skannaa se SimpMusicissa tai puhelimen kamerasovelluksella, jos puhelimeen on asennettu SimpMusic. Kaikkien on oltava samalla palvelimella.</string>
+    <string name="lt_qr_desc">Skannaa se Dino Musicissa tai puhelimen kamerasovelluksella, jos puhelimeen on asennettu Dino Music. Kaikkien on oltava samalla palvelimella.</string>
     <string name="lt_scan_qr">Skannaa QR-koodi</string>
     <string name="lt_scan_qr_image">Lue QR-koodi kuvasta</string>
     <string name="lt_scan_hint">Osoita kameralla huoneen QR-koodia</string>
     <string name="lt_scan_not_a_room">Tämä QR-koodi ei ole Listen Together -huone</string>
     <string name="lt_scan_unreadable">Kuvasta ei löytynyt Listen Together -QR-koodia</string>
-    <string name="lt_scan_camera_needed">SimpMusic käyttää kameraa vain huoneen QR-koodin skannaamiseen.</string>
+    <string name="lt_scan_camera_needed">Dino Music käyttää kameraa vain huoneen QR-koodin skannaamiseen.</string>
     <string name="lt_scan_camera_blocked">Kameran käyttö on estetty SimpMusicilta. Salli se asetuksissa skannataksesi koodin.</string>
     <string name="lt_already_in_room">Poistu tästä huoneesta ennen kuin liityt toiseen</string>
     <string name="share_lyrics">Jaa sanoitukset</string>

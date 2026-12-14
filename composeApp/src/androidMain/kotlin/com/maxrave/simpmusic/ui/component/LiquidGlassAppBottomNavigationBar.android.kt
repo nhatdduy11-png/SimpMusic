@@ -1,72 +1,75 @@
 package com.maxrave.simpmusic.ui.component
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.maxrave.simpmusic.expect.ui.isLyricsBlurSupported
+import kotlin.math.roundToInt
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layoutId
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
-import androidx.constraintlayout.compose.ConstraintLayout
-import androidx.constraintlayout.compose.ConstraintSet
-import androidx.constraintlayout.compose.Dimension
-import androidx.constraintlayout.compose.Visibility
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.currentBackStackEntryAsState
+import coil3.compose.AsyncImage
 import com.maxrave.domain.data.player.GenericMediaItem
-import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
-import com.maxrave.simpmusic.ui.navigation.destination.home.AnalyticsDestination
-import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
+import com.maxrave.simpmusic.ui.navigation.destination.home.*
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.MixForYouDestination
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
-import com.maxrave.simpmusic.ui.screen.MiniPlayer
-import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
+import com.maxrave.simpmusic.ui.theme.typo
+import com.maxrave.simpmusic.ui.theme.press3D
 import com.maxrave.simpmusic.viewModel.SharedViewModel
+import com.maxrave.simpmusic.viewModel.UIEvent
+import org.jetbrains.compose.resources.stringResource
+import simpmusic.composeapp.generated.resources.*
 import kotlin.reflect.KClass
 
-private const val TAG = "LiquidGlassAppBottomNavigationBar"
-
-// How long the bar takes to morph between the tab bar and the collapsed pill.
-private const val BAR_MORPH_MS = 300
-private val BarEdgePadding = 16.dp
-private val SearchGap = 12.dp
-private val SearchSize = 56.dp
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 actual fun LiquidGlassAppBottomNavigationBar(
     startDestination: Any,
@@ -80,327 +83,273 @@ actual fun LiquidGlassAppBottomNavigationBar(
     liquidGlass: Boolean,
     reloadDestinationIfNeeded: (KClass<*>) -> Unit,
 ) {
-    val layer = rememberGraphicsLayer()
-    val searchFabInteraction = rememberGlassInteraction()
-    // Only the glass reads what is behind it.
-    val luminance = rememberGlassLuminance(layer, enabled = liquidGlass)
-
-    val nowPlayingData by viewModel.nowPlayingState.collectAsStateWithLifecycle()
-    // MiniPlayer visibility: derived, never stored.
-    //
-    // This is a second copy of the rule App.kt applies to the plain bottom bar, and it carried the
-    // same two faults. rememberSaveable(true) makes the first composition assert "a track is
-    // playing" before anything knows — nowPlayingState starts null and only fills in once the
-    // service has connected and the queue has been restored — and the LaunchedEffect that
-    // corrected it could only run AFTER that frame had already been drawn. So the bar laid itself
-    // out with the mini player, dropped it, then brought it back, animating each step through
-    // decoupledConstraints.
-    //
-    // Fixing the copy in App.kt did nothing here, because with liquid glass on it is THIS file
-    // that draws the mini player.
-    val isShowMiniPlayer by remember {
-        derivedStateOf {
-            val item = nowPlayingData?.mediaItem
-            item != null && item != GenericMediaItem.EMPTY
-        }
+    val now by viewModel.nowPlayingState.collectAsStateWithLifecycle()
+    val visible = now?.mediaItem?.let { it != GenericMediaItem.EMPTY } == true
+    val entry by navController.currentBackStackEntryAsState()
+    val destinations = listOf(HomeDestination, SearchDestination, LibraryDestination, ProfileDestination)
+    val labels = listOf(Res.string.home, Res.string.search, Res.string.library, Res.string.phone_profile)
+    var lastTab by rememberSaveable { mutableIntStateOf(0) }
+    val current = entry?.destination
+    val tab = destinations.indexOfFirst { current?.hasRoute(it::class) == true }
+    val selected = when {
+        tab >= 0 -> tab
+        current?.hasRoute(SettingsDestination::class) == true || current?.hasRoute(AudioLabDestination::class) == true ||
+            current?.hasRoute(AnalyticsDestination::class) == true || current?.hasRoute(MixForYouDestination::class) == true -> 3
+        else -> lastTab
     }
-
-    val currentBackStackEntry by navController.currentBackStackEntryAsState()
-    val bottomNavScreens =
-        listOfNotNull(
-            BottomNavScreen.Home,
-            BottomNavScreen.MixForYou.takeIf { showMixForYouTab },
-            BottomNavScreen.Analytics.takeIf { showAnalyticsTab },
-            BottomNavScreen.Library,
-            BottomNavScreen.Search,
-        )
-    // Tabs shown in the sliding bar (Apple Music style); Search lives in its own FAB.
-    val barTabs =
-        listOfNotNull(
-            BottomNavScreen.Home,
-            BottomNavScreen.MixForYou.takeIf { showMixForYouTab },
-            BottomNavScreen.Analytics.takeIf { showAnalyticsTab },
-            BottomNavScreen.Library,
-        )
-    var selectedIndex by rememberSaveable {
-        mutableIntStateOf(
-            when (startDestination) {
-                is HomeDestination -> BottomNavScreen.Home.ordinal
-                is SearchDestination -> BottomNavScreen.Search.ordinal
-                is LibraryDestination -> BottomNavScreen.Library.ordinal
-                is AnalyticsDestination -> BottomNavScreen.Analytics.ordinal
-                is MixForYouDestination -> BottomNavScreen.MixForYou.ordinal
-                else -> BottomNavScreen.Home.ordinal // Default to Home if not recognized
-            },
-        )
+    var movingRight by remember { mutableStateOf(true) }
+    LaunchedEffect(selected) {
+        if (selected != lastTab) movingRight = selected > lastTab
+        lastTab = selected
     }
-    // A tab can disappear from the bar under the user: tracking gets turned off while Analytics is
-    // selected, or the YouTube session ends while Mix for you is. Fall back to Home in both cases so
-    // nothing is left highlighted.
-    LaunchedEffect(showAnalyticsTab, showMixForYouTab) {
-        if ((!showAnalyticsTab && selectedIndex == BottomNavScreen.Analytics.ordinal) ||
-            (!showMixForYouTab && selectedIndex == BottomNavScreen.MixForYou.ordinal)
-        ) {
-            selectedIndex = BottomNavScreen.Home.ordinal
-        }
-    }
-    var isExpanded by rememberSaveable {
-        mutableStateOf(true)
-    }
-
-    var isInSearchDestination by remember {
-        mutableStateOf(false)
-    }
-
-    LaunchedEffect(currentBackStackEntry) {
-        currentBackStackEntry?.destination?.let { current ->
-            Logger.d(TAG, "LiquidGlassAppBottomNavigationBar: current route: ${current.route}")
-            isInSearchDestination = current.hasRoute(SearchDestination::class)
-        }
-    }
-
-    LaunchedEffect(isInSearchDestination) {
-        isExpanded = !isInSearchDestination
-    }
-
-    // Flat: the bar's own 16dp side edges, so the two line up, and its 8dp gaps.
-    val miniPlayerPadding = if (liquidGlass) 12.dp else 16.dp
-    val miniPlayerGap = if (liquidGlass) 12.dp else 8.dp
-    val constraintSet =
-        remember(isShowMiniPlayer, isExpanded, liquidGlass) {
-            decoupledConstraints(isShowMiniPlayer, isExpanded, miniPlayerPadding, miniPlayerGap)
-        }
-
-    LaunchedEffect(isScrolledToTop) {
-        Logger.d(TAG, "isScrolledToTop: $isScrolledToTop")
-        if (!isInSearchDestination) {
-            isExpanded = isScrolledToTop
-        }
-    }
-
-    fun selectTab(index: Int) {
-        val screen = bottomNavScreens.find { it.ordinal == index } ?: return
-        if (selectedIndex == index) {
-            if (currentBackStackEntry?.destination?.hierarchy?.any {
-                    it.hasRoute(screen.destination::class)
-                } == true
-            ) {
-                reloadDestinationIfNeeded(screen.destination::class)
-            } else {
-                navController.navigate(screen.destination)
-            }
+    val pickTab: (Int) -> Unit = { index ->
+        val destination = destinations[index]
+        if (tab == index) {
+            reloadDestinationIfNeeded(destination::class)
         } else {
-            selectedIndex = index
-            navController.navigate(screen.destination) {
-                popUpTo(navController.graph.startDestinationId) {
-                    saveState = true
-                }
+            navController.navigate(destination) {
+                popUpTo(navController.graph.startDestinationId) { saveState = true }
                 launchSingleTop = true
                 restoreState = true
             }
         }
     }
-
-    // The folded bar is one circle holding the selected tab; tapping it opens the bar again.
-    val collapsedCircle: @Composable () -> Unit = {
-        val selectedScreen = bottomNavScreens.find { it.ordinal == selectedIndex } ?: BottomNavScreen.Home
-        Box(
-            modifier = Modifier.fillMaxSize().clickable(enabled = !isExpanded) { isExpanded = true },
-            contentAlignment = Alignment.Center,
-        ) {
-            if (liquidGlass) {
-                selectedScreen.icon()
-            } else {
-                // The flat bar marks its selected tab in primary, and this circle is that tab.
-                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
-                    selectedScreen.icon()
-                }
-            }
-        }
+    val pick by rememberUpdatedState(pickTab)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    var dragged by remember { mutableStateOf<Float?>(null) }
+    var tapped by remember { mutableStateOf(false) }
+    LaunchedEffect(selected) {
+        tapped = true
+        kotlinx.coroutines.delay(450L)
+        tapped = false
     }
-
-    BoxWithConstraints(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(
-                    WindowInsets.navigationBars.asPaddingValues(),
-                ).padding(
-                    bottom = 8.dp,
-                )
-                // The flat bar never rode above the keyboard, so it still does not.
-                .then(if (liquidGlass) Modifier.imePadding() else Modifier),
+    val raised = tapped || dragged != null
+    val lift by animateFloatAsState(if (raised) 1f else 0f, if (raised) spring(0.55f, 420f) else spring(0.7f, 300f))
+    Column(
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // The capsule's budget: the row minus its edge padding, the gap and the search FAB. The
-        // capsule caps its tabs at TabWidth, so with two or three tabs it ends up narrower and the
-        // toolbar centres capsule + gap + FAB as one cluster (see decoupledConstraints).
-        val capsuleBudget = maxWidth - BarEdgePadding * 2 - SearchGap - SearchSize
-        val capsuleWidth =
-            if (liquidGlass) {
-                liquidGlassTabBarWidth(barTabs.size, capsuleBudget)
-            } else {
-                flatTabBarWidth(barTabs.size, capsuleBudget)
-            }
-        ConstraintLayout(
-            constraintSet = constraintSet,
-            modifier = Modifier.fillMaxWidth(),
-            animateChangesSpec = tween(BAR_MORPH_MS),
-        ) {
-            /**
-             * LTR: HOME -> MIX FOR YOU -> LIBRARY | SEARCH
-             *
-             * ConstraintLayout plays the toolbar's frame from the folded circle out to the full bar
-             * and measures it at every width in between. The capsule is handed that growth, so the
-             * whole bar opens from the start edge in step with the mini player — never a circle
-             * drifting across and then swapped for the bar.
-             */
-            Layout(
-                modifier = Modifier.layoutId("toolbar"),
-                content = {
-                    // Exactly two children, in this order, for the measure policy below.
-                    if (liquidGlass) {
-                        LiquidGlassTabBar(
-                            tabs = barTabs,
-                            selectedTab = barTabs.indexOfFirst { it.ordinal == selectedIndex },
-                            backdrop = backdrop,
-                            layer = layer,
-                            luminance = luminance,
-                            availableWidth = capsuleBudget,
-                            onTabSelected = { position -> selectTab(barTabs[position].ordinal) },
-                            collapsedContent = collapsedCircle,
-                        )
-                        // Search lives in its own circular glass FAB (Apple Music style).
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(SearchSize)
-                                    .drawInteractiveGlass(
-                                        LocalIsDarkTheme.current,
-                                        backdrop,
-                                        // Only the capsule records the shared sample; Search must not overwrite it.
-                                        null,
-                                        { luminance.value },
-                                        CircleShape,
-                                        searchFabInteraction,
-                                    ).clickable { selectTab(BottomNavScreen.Search.ordinal) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            BottomNavScreen.Search.icon()
-                        }
-                    } else {
-                        FlatTabBar(
-                            tabs = barTabs,
-                            selectedIndex = selectedIndex,
-                            availableWidth = capsuleBudget,
-                            onTabSelected = { screen -> selectTab(screen.ordinal) },
-                            collapsedContent = collapsedCircle,
-                        )
-                        FlatSearchButton(
-                            selected = selectedIndex == BottomNavScreen.Search.ordinal,
-                            onClick = { selectTab(BottomNavScreen.Search.ordinal) },
-                        )
+        AnimatedVisibility(visible) {
+            DockPlayer(viewModel, onOpenNowPlaying, backdrop, liquidGlass)
+        }
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().height(62.dp).dockGlass(backdrop, CircleShape, liquidGlass)
+                .padding(horizontal = 6.dp, vertical = 8.dp)
+                .pointerInput(rtl) {
+                    fun position(x: Float): Float {
+                        val fraction = x / size.width.coerceAtLeast(1)
+                        return ((if (rtl) 1f - fraction else fraction) * 4f - 0.5f).coerceIn(0f, 3f)
+                    }
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragged = position(it.x) },
+                        onDragCancel = { dragged = null },
+                        onDragEnd = {
+                            val target = dragged?.roundToInt()
+                            dragged = null
+                            if (target != null) pick(target)
+                        },
+                    ) { change, _ ->
+                        change.consume()
+                        dragged = position(change.position.x)
                     }
                 },
-            ) { measurables, constraints ->
-                val folded = CollapsedBarSize.roundToPx()
-                val capsule = capsuleWidth.roundToPx()
-                val gap = SearchGap.roundToPx()
-                val search = SearchSize.roundToPx()
-                val expanded = capsule + gap + search
-                val width =
-                    if (constraints.hasFixedWidth) {
-                        constraints.maxWidth
-                    } else {
-                        expanded.coerceIn(constraints.minWidth, constraints.maxWidth)
-                    }
-                val height =
-                    if (constraints.hasFixedHeight) {
-                        constraints.maxHeight
-                    } else {
-                        BarHeight.roundToPx().coerceIn(constraints.minHeight, constraints.maxHeight)
-                    }
-                val progress = ((width - folded).toFloat() / (expanded - folded).coerceAtLeast(1)).coerceIn(0f, 1f)
-                val bar = measurables[0].measure(Constraints.fixed(lerp(folded, capsule, progress), height))
-                val fab = measurables[1].measure(Constraints.fixed(search, search))
-                val fabAlpha = ((progress - 0.5f) / 0.5f).coerceIn(0f, 1f)
-                layout(width, height) {
-                    bar.placeRelative(0, 0)
-                    // Unplaced while hidden, so the folded bar leaves no invisible button behind.
-                    if (fabAlpha > 0f) {
-                        fab.placeRelativeWithLayer(capsule + gap, (height - search) / 2) {
-                            alpha = fabAlpha
-                            scaleX = lerp(0.8f, 1f, fabAlpha)
-                            scaleY = scaleX
-                        }
+        ) {
+            val cell = maxWidth / 4
+            val target = dragged ?: selected.toFloat()
+            val goingRight = if (dragged != null) target > selected else if (selected == lastTab) movingRight else selected > lastTab
+            val start by animateFloatAsState(target, spring(0.82f, if (goingRight) 320f else 700f))
+            val end by animateFloatAsState(target + 1f, spring(0.82f, if (goingRight) 700f else 320f))
+            Box(
+                Modifier.offset(x = cell * start + 2.dp)
+                    .width((cell * (end - start) - 4.dp).coerceAtLeast(1.dp))
+                    .fillMaxHeight().graphicsLayer {
+                        scaleX = 1f + lift * 0.07f
+                        scaleY = 1f + lift * 0.12f
+                    }.background(Color.White.copy(alpha = 0.1f + 0.07f * lift), CircleShape),
+            )
+            Row(Modifier.fillMaxSize()) {
+                labels.forEachIndexed { index, label ->
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
+                            .selectable(selected == index, role = Role.Tab) { pick(index) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        DockIcon(index, target.roundToInt() == index, stringResource(label))
                     }
                 }
             }
-            MiniPlayer(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = miniPlayerPadding)
-                    .height(56.dp)
-                    .layoutId("miniPlayer"),
-                backdrop = backdrop,
-                isVisible = isShowMiniPlayer,
-                onClick = {
-                    onOpenNowPlaying()
-                },
-                onClose = {
-                    viewModel.stopPlayer()
-                    viewModel.isServiceRunning = false
-                },
-            )
         }
     }
 }
 
-private fun decoupledConstraints(
-    isMiniplayerShow: Boolean = true,
-    isExpanded: Boolean,
-    miniPlayerPadding: Dp,
-    miniPlayerGap: Dp,
-): ConstraintSet =
-    ConstraintSet {
-        val toolbar = createRefFor("toolbar")
-        constrain(toolbar) {
-            bottom.linkTo(parent.bottom)
-            start.linkTo(parent.start, margin = BarEdgePadding)
-            if (!isExpanded) {
-                // A fixed frame, never the content's size: ConstraintLayout re-measures the content
-                // under BOTH constraint sets whenever it recomposes, so a wrapped frame here would
-                // jump mid-animation and drag the mini player along with it.
-                width = Dimension.value(CollapsedBarSize)
-                height = Dimension.value(CollapsedBarSize)
-            } else {
-                // Capsule + gap + search, centred between the edge paddings. The capsule is sized
-                // from the measured budget, so the cluster can no longer outgrow the screen.
-                end.linkTo(parent.end, margin = BarEdgePadding)
-                width = Dimension.wrapContent
-                height = Dimension.value(BarHeight)
-            }
-        }
-        val miniPlayer = createRefFor("miniPlayer")
-        constrain(miniPlayer) {
-            if (!isExpanded) {
-                // The card sits [miniPlayerGap] after the circle: its own side padding is pulled
-                // back out of that gap, which a link to toolbar.end could not do.
-                start.linkTo(toolbar.start, margin = CollapsedBarSize + miniPlayerGap - miniPlayerPadding)
-                end.linkTo(parent.end)
-                top.linkTo(toolbar.top)
-                bottom.linkTo(toolbar.bottom)
-                width = if (isMiniplayerShow) Dimension.fillToConstraints else Dimension.wrapContent
-            } else {
-                start.linkTo(parent.start)
-                end.linkTo(parent.end)
-                bottom.linkTo(toolbar.top, margin = miniPlayerGap)
-                width = if (isMiniplayerShow) Dimension.matchParent else Dimension.wrapContent
-            }
-            visibility =
-                if (isMiniplayerShow) {
-                    Visibility.Visible
-                } else {
-                    Visibility.Gone
+// The screen is recorded by App, outside the dock. Only the sampled pixels are blurred.
+private fun Modifier.dockGlass(backdrop: PlatformBackdrop, shape: Shape, liquid: Boolean): Modifier {
+    val base = clip(shape).border(0.8.dp, Color.White.copy(alpha = 0.06f), shape)
+    if (!isLyricsBlurSupported()) return base.background(Color(0xEA141416))
+    return base.drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        effects = { blur(36.dp.toPx()) },
+        onDrawSurface = {
+            drawRect(Brush.verticalGradient(
+                if (liquid) listOf(Color(0xBA1C1C1E), Color(0xCB101012))
+                else listOf(Color(0xD11C1C1E), Color(0xE0121214)),
+            ))
+        },
+    )
+}
+
+@Composable
+private fun DockIcon(index: Int, active: Boolean, label: String) {
+    val lit by animateFloatAsState(if (active) 1f else 0f, spring(0.75f, 520f))
+    Canvas(Modifier.size(if (index < 2) 22.dp else 24.dp).semantics { contentDescription = label }) {
+        val unit = size.width / 24f
+        val ink = Color.White.copy(alpha = 0.7f + 0.3f * lit.coerceIn(0f, 1f))
+        val fill = Color.White.copy(alpha = lit.coerceIn(0f, 1f))
+        val stroke = Stroke(2.1f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        fun point(x: Float, y: Float) = Offset(x * unit, y * unit)
+        when (index) {
+            0 -> {
+                val home = Path().apply {
+                    moveTo(1.8f * unit, 10f * unit)
+                    lineTo(12f * unit, 2f * unit)
+                    lineTo(22.2f * unit, 10f * unit)
+                    lineTo(22.2f * unit, 22f * unit)
+                    lineTo(15.2f * unit, 22f * unit)
+                    lineTo(15.2f * unit, 14f * unit)
+                    lineTo(8.8f * unit, 14f * unit)
+                    lineTo(8.8f * unit, 22f * unit)
+                    lineTo(1.8f * unit, 22f * unit)
+                    close()
                 }
+                drawPath(home, fill)
+                drawPath(home, ink, style = stroke)
+            }
+            1 -> {
+                drawCircle(fill, 8f * unit, point(10f, 10f))
+                drawCircle(ink, 8f * unit, point(10f, 10f), style = stroke)
+                drawLine(ink, point(16f, 16f), point(22.5f, 22.5f), stroke.width, StrokeCap.Round)
+            }
+            2 -> {
+                val radius = CornerRadius(3f * unit)
+                val bounds = Size(17f * unit, 18f * unit)
+                drawLine(ink, point(2f, 6f), point(2f, 19f), stroke.width, StrokeCap.Round)
+                drawRoundRect(fill, point(5f, 3f), bounds, radius)
+                drawRoundRect(ink, point(5f, 3f), bounds, radius, style = stroke)
+                val note = androidx.compose.ui.graphics.lerp(ink, Color.Black, lit.coerceIn(0f, 1f))
+                drawCircle(note, 2.5f * unit, point(12f, 15f))
+                drawLine(note, point(13.5f, 15f), point(13.5f, 9f), stroke.width)
+                drawLine(note, point(12.5f, 9f), point(17f, 9f), stroke.width)
+            }
+            else -> {
+                val mark = Path().apply {
+                    moveTo(4f * unit, 5f * unit)
+                    cubicTo(4f * unit, 2f * unit, 6f * unit, 1f * unit, 9f * unit, 3f * unit)
+                    lineTo(20f * unit, 10f * unit)
+                    quadraticTo(23f * unit, 12f * unit, 20f * unit, 14f * unit)
+                    lineTo(9f * unit, 21f * unit)
+                    cubicTo(6f * unit, 23f * unit, 4f * unit, 22f * unit, 4f * unit, 19f * unit)
+                    close()
+                }
+                drawPath(mark, fill)
+                drawPath(mark, ink, style = stroke)
+                val accent = androidx.compose.ui.graphics.lerp(ink, Color.Black, lit.coerceIn(0f, 1f))
+                drawCircle(accent, 2f * unit, point(10f, 10f))
+                drawLine(accent, point(8f, 15f), point(13f, 15f), stroke.width, StrokeCap.Round)
+            }
         }
     }
+}
+
+@Composable
+private fun DockPlayer(viewModel: SharedViewModel, open: () -> Unit, backdrop: PlatformBackdrop, liquid: Boolean) {
+    val motion = LocalPhonePlayer.current ?: return
+    androidx.compose.runtime.DisposableEffect(motion) {
+        onDispose {
+            motion.cover = androidx.compose.ui.geometry.Rect.Zero
+            motion.playButton = androidx.compose.ui.geometry.Rect.Zero
+        }
+    }
+    val data by viewModel.nowPlayingScreenData.collectAsStateWithLifecycle()
+    val state by viewModel.controllerState.collectAsStateWithLifecycle()
+    val timeline = viewModel.timeline.collectAsStateWithLifecycle()
+    val latest by rememberUpdatedState(state)
+    val swipe = remember { mutableFloatStateOf(0f) }
+    val translation by animateFloatAsState(swipe.floatValue, spring(0.8f, 720f))
+    Box(
+        Modifier.fillMaxWidth().height(64.dp)
+            .graphicsLayer { alpha = (1f - motion.fraction / 0.24f).coerceIn(0f, 1f) }
+            .press3D(maxTilt = 6f, pressedScale = 0.97f)
+            .dockGlass(backdrop, RoundedCornerShape(20.dp), liquid)
+            .playerDrag(motion, fromMini = true) {
+                viewModel.stopPlayer()
+                viewModel.isServiceRunning = false
+            }.clickable(onClick = open)
+            .drawBehind {
+                val time = timeline.value
+                if (!time.isLive && time.total > 0L) {
+                    val completed = (time.current.toFloat() / time.total).coerceIn(0f, 1f)
+                    val inset = 11.dp.toPx()
+                    val y = size.height - 1.5.dp.toPx()
+                    val width = (size.width - 2f * inset).coerceAtLeast(0f)
+                    drawLine(Color.White.copy(alpha = 0.13f), Offset(inset, y), Offset(inset + width, y))
+                    drawLine(Color.White.copy(alpha = 0.68f), Offset(inset, y), Offset(inset + width * completed, y))
+                }
+            },
+    ) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(10.dp))
+                    .pointerInput(viewModel) {
+                        val threshold = 52.dp.toPx()
+                        detectHorizontalDragGestures(
+                            onDragCancel = { swipe.floatValue = 0f },
+                            onDragEnd = {
+                                when {
+                                    swipe.floatValue < -threshold && latest.isNextAvailable -> viewModel.onUIEvent(UIEvent.Next)
+                                    swipe.floatValue > threshold && latest.isPreviousAvailable -> viewModel.onUIEvent(UIEvent.Previous)
+                                }
+                                swipe.floatValue = 0f
+                            },
+                        ) { change, dx ->
+                            change.consume()
+                            swipe.floatValue += dx
+                        }
+                    }.graphicsLayer { translationX = translation },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Crossfade(
+                    targetState = data.thumbnailURL,
+                    modifier = Modifier.width(if (data.isVideo) 85.dp else 48.dp).height(48.dp).onGloballyPositioned { motion.cover = it.boundsInRoot() }
+                        .clip(RoundedCornerShape(9.dp)),
+                    animationSpec = tween(350),
+                ) { cover ->
+                    AsyncImage(
+                        model = cover, contentDescription = null, modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop, fallback = rememberHolderPainter(),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                AnimatedContent(
+                    targetState = data.nowPlayingTitle to data.artistName,
+                    transitionSpec = {
+                        (androidx.compose.animation.fadeIn(tween(180)) +
+                            androidx.compose.animation.slideInVertically(tween(240)) { it / 4 })
+                            .togetherWith(androidx.compose.animation.fadeOut(tween(120)))
+                    },
+                    modifier = Modifier.weight(1f).padding(end = 3.dp),
+                    label = "dock metadata",
+                ) { (title, artist) ->
+                    Column {
+                        Text(title, style = typo().titleSmall, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(artist, style = typo().bodySmall, fontSize = 13.sp, lineHeight = 16.sp, color = Color.LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            PhonePlayButton(state.isPlaying, true, Modifier.onGloballyPositioned { motion.playButton = it.boundsInRoot() }) { viewModel.onUIEvent(UIEvent.PlayPause) }
+            PhoneSkipButton(next = true, enabled = state.isNextAvailable, mini = true) {
+                viewModel.onUIEvent(UIEvent.Next)
+            }
+        }
+    }
+}

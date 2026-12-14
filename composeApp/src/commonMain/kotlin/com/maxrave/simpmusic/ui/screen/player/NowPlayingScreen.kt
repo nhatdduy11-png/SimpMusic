@@ -4,7 +4,6 @@ package com.maxrave.simpmusic.ui.screen.player
 
 import androidx.compose.animation.Animatable
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.MutableTransitionState
@@ -86,6 +85,9 @@ import com.maxrave.domain.utils.YouTubeLikeStatus
 import com.maxrave.domain.utils.toSongEntity
 import com.maxrave.simpmusic.ui.component.NowPlayingBottomSheet
 import com.maxrave.simpmusic.ui.component.QueueBottomSheet
+import com.maxrave.simpmusic.ui.component.LocalPhonePlayer
+import com.maxrave.simpmusic.ui.component.currentPlayerStyle
+import com.maxrave.simpmusic.ui.screen.player.content.ImmersivePlayer
 import com.maxrave.simpmusic.ui.component.QueuePosition
 import com.maxrave.simpmusic.ui.component.VoteLyricsDialog
 import com.maxrave.simpmusic.ui.component.YouTubeDislikeState
@@ -208,9 +210,7 @@ fun NowPlayingScreenContent(
         .collectAsStateWithLifecycle(initialValue = false)
 
     // Which Now Playing style renders the content layer (Settings → Now Playing style).
-    val nowPlayingStyle by sharedViewModel
-        .getNowPlayingStyle()
-        .collectAsStateWithLifecycle(initialValue = DataStoreManager.NOW_PLAYING_STYLE_SPOTIFY)
+    val nowPlayingStyle = currentPlayerStyle(sharedViewModel)
 
     // Artwork Pager state — Spotify-style horizontal swipe between queue tracks.
     // The pager wraps the Canvas + Thumbnail layers. Controller layout below stays fixed.
@@ -508,24 +508,17 @@ fun NowPlayingScreenContent(
         }
     }
 
-    // Crossfade: RGB rainbow color cycling when transitioning between tracks
-    val infiniteTransition = rememberInfiniteTransition(label = "crossfadeRainbow")
-    val rainbowHue by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(1000, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-        label = "rainbowHue",
-    )
-    val rainbowColor = hsvToColor(rainbowHue, 1f, 1f)
-    val sliderTrackColor by animateColorAsState(
-        targetValue = if (timelineState.isCrossfading) rainbowColor else Color.White,
-        animationSpec = tween(300),
-        label = "sliderCrossfadeColor",
-    )
+    val phone = LocalPhonePlayer.current
+    val sliderTrackColor = if (phone == null && timelineState.isCrossfading) {
+        val transition = rememberInfiniteTransition(label = "crossfadeRainbow")
+        val hue by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(1000, easing = LinearEasing), RepeatMode.Restart),
+            label = "rainbowHue",
+        )
+        hsvToColor(hue, 1f, 1f)
+    } else Color.White
 
     // Show ControlLayout Or Show Artist Badge
     var showHideControlLayout by rememberSaveable {
@@ -663,12 +656,21 @@ fun NowPlayingScreenContent(
             isExpanded = isExpanded,
             dismissIcon = dismissIcon,
             audioQualityLabel = formatState.toAudioQualityLabel(),
+            audioCodec = formatState?.takeIf { it.videoId == commentsVideoId }?.codecs?.let { codec ->
+                when {
+                    codec.contains("opus", ignoreCase = true) -> "OPUS"
+                    codec.contains("mp4a", ignoreCase = true) -> "AAC"
+                    codec.contains("flac", ignoreCase = true) -> "FLAC"
+                    else -> null
+                }
+            },
             lyricsOffsetMs = lyricsOffsetMs.toLong(),
             videoAspectRatio = rememberVideoAspectRatio(MAIN_PLAYER) ?: 16f / 9,
             videoId = commentsVideoId,
         )
     val actions =
         NowPlayingContentActions(
+            player = mediaPlayerHandler.player,
             onUIEvent = { sharedViewModel.onUIEvent(it) },
             onSeekToQueueIndex = { index ->
                 mediaPlayerHandler.playMediaItemInMediaSource(index)
@@ -992,6 +994,10 @@ fun NowPlayingScreenContent(
         )
     }
 
+    if (phone != null) {
+        ImmersivePlayer(state, actions, phone)
+        return
+    }
     when (nowPlayingStyle) {
         DataStoreManager.NOW_PLAYING_STYLE_M3_EXPRESSIVE ->
             NowPlayingContentM3Expressive(

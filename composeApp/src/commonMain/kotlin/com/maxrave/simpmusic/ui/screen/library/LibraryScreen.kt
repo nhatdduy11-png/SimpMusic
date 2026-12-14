@@ -1,7 +1,7 @@
 package com.maxrave.simpmusic.ui.screen.library
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
+import com.maxrave.simpmusic.ui.component.BrowseSwitch
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,6 +10,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.statusBarsPadding
+import com.maxrave.simpmusic.ui.component.PhoneLibrary
+import com.maxrave.simpmusic.ui.component.PhoneTitle
+import simpmusic.composeapp.generated.resources.more
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -71,10 +76,18 @@ import com.maxrave.simpmusic.extension.ultraThinBarStyle
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.AddToPlaylistModalBottomSheet
 import com.maxrave.simpmusic.ui.component.Chip
+import com.maxrave.simpmusic.ui.component.CreateActions
+import com.maxrave.simpmusic.ui.component.LocalPhonePlayer
+import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
+import simpmusic.composeapp.generated.resources.all
+import simpmusic.composeapp.generated.resources.playlists
+import simpmusic.composeapp.generated.resources.phone_downloads
+import simpmusic.composeapp.generated.resources.phone_cache
 import com.maxrave.simpmusic.ui.component.CreateLocalPlaylistSheet
 import com.maxrave.simpmusic.ui.component.EndOfPage
 import com.maxrave.simpmusic.ui.component.GridLibraryPlaylist
 import com.maxrave.simpmusic.ui.component.LibraryItem
+import com.maxrave.simpmusic.ui.component.LibrarySearch
 import com.maxrave.simpmusic.ui.component.LibraryItemState
 import com.maxrave.simpmusic.ui.component.LibraryItemType
 import com.maxrave.simpmusic.ui.component.LibraryTilingBox
@@ -124,7 +137,7 @@ import simpmusic.composeapp.generated.resources.your_library
 import simpmusic.composeapp.generated.resources.your_playlists
 import simpmusic.composeapp.generated.resources.your_youtube_playlists
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun LibraryScreen(
     innerPadding: PaddingValues,
@@ -133,6 +146,7 @@ fun LibraryScreen(
     navController: NavController,
     onScrolling: (onTop: Boolean) -> Unit = {},
 ) {
+    val phone = LocalPhonePlayer.current != null
     val density = LocalDensity.current
 
     val loggedIn by viewModel.youtubeLoggedIn.collectAsStateWithLifecycle(initialValue = false)
@@ -246,7 +260,60 @@ fun LibraryScreen(
     // The floating chip row refracts the page scrolling under it, so the page is the glass source and
     // the row its sibling (nesting the row inside the source is the RuntimeShader feedback loop).
     val chipBackdrop = rememberBackdrop(MaterialTheme.colorScheme.background)
-    Crossfade(
+    var expandedFilters by rememberSaveable { mutableStateOf(false) }
+    val filters: @Composable () -> Unit = {
+        if (phone) {
+            Chip(compact = true, text = stringResource(Res.string.all), isSelected = currentFilter == LibraryChipType.YOUR_LIBRARY) {
+                viewModel.setCurrentScreen(LibraryChipType.YOUR_LIBRARY)
+            }
+            Chip(compact = true, text = stringResource(Res.string.playlists), isSelected = currentFilter == LibraryChipType.LOCAL_PLAYLIST) {
+                viewModel.setCurrentScreen(LibraryChipType.LOCAL_PLAYLIST)
+            }
+            Chip(compact = true, text = stringResource(Res.string.phone_downloads)) {
+                navController.navigate(LibraryDynamicPlaylistDestination(LibraryDynamicPlaylistType.Downloaded.toStringParams()))
+            }
+            Chip(compact = true, text = stringResource(Res.string.phone_cache)) {
+                navController.navigate(LibraryDynamicPlaylistDestination(LibraryDynamicPlaylistType.Cached.toStringParams()))
+            }
+        }
+        if (phone && currentFilter == LibraryChipType.YOUR_LIBRARY && !expandedFilters) {
+            Chip(compact = true, text = stringResource(Res.string.more)) { expandedFilters = true }
+        } else LibraryChipType.entries.forEach { type ->
+            if (phone && (type == LibraryChipType.YOUR_LIBRARY || type == LibraryChipType.LOCAL_PLAYLIST)) return@forEach
+            // Mix for you left this row for a tab of its own.
+            if (type == LibraryChipType.YOUTUBE_MIX_FOR_YOU) {
+                return@forEach
+            }
+            if (type == LibraryChipType.YOUTUBE_MUSIC_PLAYLIST && !loggedIn) {
+                return@forEach
+            }
+            // Nothing to recap without the plays — gated exactly as the YouTube chip above
+            // is gated on being logged in.
+            if (type == LibraryChipType.WRAPPED && !localTrackingEnabled) {
+                return@forEach
+            }
+            Chip(
+                isAnimated = false,
+                isSelected = type == currentFilter,
+                text =
+                    when (type) {
+                        LibraryChipType.YOUR_LIBRARY -> stringResource(Res.string.your_library)
+                        LibraryChipType.YOUTUBE_MUSIC_PLAYLIST -> stringResource(Res.string.your_youtube_playlists)
+                        LibraryChipType.YOUTUBE_MIX_FOR_YOU -> stringResource(Res.string.mix_for_you)
+                        LibraryChipType.LOCAL_PLAYLIST -> stringResource(Res.string.your_playlists)
+                        LibraryChipType.FAVORITE_PLAYLIST -> stringResource(Res.string.favorite_playlists)
+                        LibraryChipType.DOWNLOADED_PLAYLIST -> stringResource(Res.string.downloaded_playlists)
+                        LibraryChipType.FAVORITE_PODCAST -> stringResource(Res.string.favorite_podcasts)
+                        LibraryChipType.CHART -> stringResource(Res.string.simpmusic_charts)
+                        LibraryChipType.WRAPPED -> stringResource(Res.string.wrapped)
+                    },
+                backdrop = chipBackdrop,
+            ) {
+                viewModel.setCurrentScreen(type)
+            }
+        }
+    }
+    BrowseSwitch(
         modifier = Modifier.then(if (LocalLiquidGlassEnabled.current) Modifier.layerBackdrop(chipBackdrop) else Modifier).hazeSource(hazeState),
         targetState = currentFilter,
     ) { filter ->
@@ -287,6 +354,20 @@ fun LibraryScreen(
                             ),
                         state = state,
                     ) {
+                        if (phone) {
+                            item(key = "phone-filters") {
+                                FlowRow(
+                                    Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) { filters() }
+                            }
+                            item(key = "phone-collections") {
+                                PhoneLibrary(navController, viewModel, nowPlaying)
+                            }
+                        } else item(key = "library-search") {
+                            LibrarySearch(navController, viewModel, nowPlaying)
+                        }
                         item {
                             // Replay Mix is ranked from playback_event, which local tracking fills.
                             LibraryTilingBox(
@@ -345,7 +426,7 @@ fun LibraryScreen(
                             )
                         }
                         item {
-                            EndOfPage()
+                            if (!phone) EndOfPage()
                         }
                     }
                     VerticalScrollBar(
@@ -457,16 +538,22 @@ fun LibraryScreen(
     }
     Column(
         Modifier
-            .background(Color.Transparent)
+            .background(if (phone) Color.Black else Color.Transparent)
             .hazeBlur(HazeInput.Sources(hazeState), ultraThinBarStyle()).onGloballyPositioned { coordinates ->
                 topAppBarHeight = with(density) { coordinates.size.height.toDp() }
             },
     ) {
-        TopAppBar(
+        if (phone) {
+            Box(Modifier.statusBarsPadding().padding(top = 10.dp)) {
+                PhoneTitle(stringResource(Res.string.library), navController) {
+                    CreateActions(backdrop = chipBackdrop, navController = navController)
+                }
+            }
+        } else TopAppBar(
             title = {
                 Text(
                     text = stringResource(Res.string.library),
-                    style = typo().titleMedium,
+                    style = typo().headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
             },
@@ -504,6 +591,7 @@ fun LibraryScreen(
                 ListenTogetherIconButton { navController.navigate(ListenTogetherDestination) }
             },
         )
+        if (phone && !selectionState.isActive) LibrarySearch(navController, viewModel, nowPlaying)
         AnimatedVisibility(visible = selectionState.isActive) {
             SongSelectionTopAppBar(
                 state = selectionState,
@@ -525,50 +613,18 @@ fun LibraryScreen(
                 contentColor = MaterialTheme.colorScheme.onBackground,
             )
         }
-        Row(
+        if (!phone || currentFilter != LibraryChipType.YOUR_LIBRARY) Row(
             modifier =
                 Modifier
                     // A mouse drags the row on Desktop, as Home's chip row does.
                     .mouseDragScroll(chipRowState)
                     .horizontalScroll(chipRowState)
-                    .padding(horizontal = 15.dp)
+                    .padding(horizontal = if (phone) 24.dp else 15.dp)
                     .padding(bottom = 8.dp)
                     .background(Color.Transparent),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            LibraryChipType.entries.forEach { type ->
-                // Mix for you left this row for a tab of its own.
-                if (type == LibraryChipType.YOUTUBE_MIX_FOR_YOU) {
-                    return@forEach
-                }
-                if (type == LibraryChipType.YOUTUBE_MUSIC_PLAYLIST && !loggedIn) {
-                    return@forEach
-                }
-                // Nothing to recap without the plays — gated exactly as the YouTube chip above
-                // is gated on being logged in.
-                if (type == LibraryChipType.WRAPPED && !localTrackingEnabled) {
-                    return@forEach
-                }
-                Chip(
-                    isAnimated = false,
-                    isSelected = type == currentFilter,
-                    text =
-                        when (type) {
-                            LibraryChipType.YOUR_LIBRARY -> stringResource(Res.string.your_library)
-                            LibraryChipType.YOUTUBE_MUSIC_PLAYLIST -> stringResource(Res.string.your_youtube_playlists)
-                            LibraryChipType.YOUTUBE_MIX_FOR_YOU -> stringResource(Res.string.mix_for_you)
-                            LibraryChipType.LOCAL_PLAYLIST -> stringResource(Res.string.your_playlists)
-                            LibraryChipType.FAVORITE_PLAYLIST -> stringResource(Res.string.favorite_playlists)
-                            LibraryChipType.DOWNLOADED_PLAYLIST -> stringResource(Res.string.downloaded_playlists)
-                            LibraryChipType.FAVORITE_PODCAST -> stringResource(Res.string.favorite_podcasts)
-                            LibraryChipType.CHART -> stringResource(Res.string.simpmusic_charts)
-                            LibraryChipType.WRAPPED -> stringResource(Res.string.wrapped)
-                        },
-                    backdrop = chipBackdrop,
-                ) {
-                    viewModel.setCurrentScreen(type)
-                }
-            }
+            filters()
         }
         if (showSelectionSheet) {
             val selectedIds = selectionState.selected.toList()

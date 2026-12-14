@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -88,6 +89,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -127,6 +130,16 @@ import com.maxrave.simpmusic.expect.ui.fileSaverResult
 import com.maxrave.simpmusic.expect.ui.isLyricsBlurSupported
 import com.maxrave.simpmusic.expect.ui.isWallpaperDynamicColorSupported
 import com.maxrave.simpmusic.expect.ui.openEqResult
+import com.maxrave.simpmusic.ui.component.LocalPhonePlayer
+import com.maxrave.simpmusic.ui.component.PhoneAppearance
+import com.maxrave.simpmusic.expect.ui.PlatformBackHandler
+import com.maxrave.simpmusic.ui.theme.LocalForcedDarkColorScheme
+import com.maxrave.simpmusic.ui.theme.ForceDarkContent
+import androidx.compose.material3.darkColorScheme
+import simpmusic.composeapp.generated.resources.phone_motion
+import simpmusic.composeapp.generated.resources.phone_depth
+import com.maxrave.simpmusic.ui.component.currentPlayerStyle
+import com.maxrave.simpmusic.ui.component.currentLyricStyle
 import com.maxrave.simpmusic.expect.ui.rememberLocalNetworkPermission
 import com.maxrave.simpmusic.extension.formatLocalTimestamp
 import com.maxrave.simpmusic.extension.barBlurStyle
@@ -205,11 +218,10 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.app_icon_close_warning
-import simpmusic.composeapp.generated.resources.app_icon_liquid_glass
 import simpmusic.composeapp.generated.resources.app_icon_minimalism_dark
 import simpmusic.composeapp.generated.resources.app_icon_minimalism_light
 import simpmusic.composeapp.generated.resources.app_icon_old_school
-import simpmusic.composeapp.generated.resources.app_icon_option_liquid_glass
+import simpmusic.composeapp.generated.resources.dino_mark
 import simpmusic.composeapp.generated.resources.app_icon_option_minimalism_dark
 import simpmusic.composeapp.generated.resources.app_icon_option_minimalism_light
 import simpmusic.composeapp.generated.resources.app_icon_option_old_school
@@ -457,7 +469,6 @@ import simpmusic.composeapp.generated.resources.romanization_ukrainian
 import simpmusic.composeapp.generated.resources.lyrics_style_apple_music
 import simpmusic.composeapp.generated.resources.lyrics_style_classic
 import simpmusic.composeapp.generated.resources.manage_your_youtube_accounts
-import simpmusic.composeapp.generated.resources.maxrave_dev
 import simpmusic.composeapp.generated.resources.monthly
 import simpmusic.composeapp.generated.resources.never
 import simpmusic.composeapp.generated.resources.no_account
@@ -575,6 +586,48 @@ fun SettingScreen(
     sharedViewModel: SharedViewModel = koinInject(),
     lyricsSourcesViewModel: LyricsSourcesViewModel = koinViewModel(),
     blockedContentViewModel: BlockedContentViewModel = koinViewModel(),
+) {
+    val content: @Composable () -> Unit = {
+        SettingScreenContent(innerPadding, navController, viewModel, sharedViewModel, lyricsSourcesViewModel, blockedContentViewModel)
+    }
+    if (LocalPhonePlayer.current != null) {
+        val scheme = remember {
+            darkColorScheme(
+                primary = Color.White, onPrimary = Color.Black,
+                primaryContainer = Color(0xFF333335), onPrimaryContainer = Color.White,
+                secondary = Color(0xFFD0D0D3), onSecondary = Color.Black,
+                secondaryContainer = Color(0xFF2D2D2F), onSecondaryContainer = Color.White,
+                tertiary = Color.White, tertiaryContainer = Color(0xFF303032),
+                background = Color.Black, surface = Color(0xFF161618),
+                surfaceTint = Color.Transparent, surfaceVariant = Color(0xFF242426),
+                onSurfaceVariant = Color(0xFFC1C1C5), outline = Color(0xFF8D8D90),
+                outlineVariant = Color(0xFF414144), surfaceContainer = Color(0xFF1C1C1E),
+                surfaceContainerHigh = Color(0xFF242426),
+            )
+        }
+        CompositionLocalProvider(LocalForcedDarkColorScheme provides scheme) {
+            ForceDarkContent {
+                Box(Modifier.fillMaxSize().background(Color.Black)) { content() }
+            }
+        }
+    } else {
+        content()
+    }
+}
+
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalCoilApi::class,
+    FormatStringsInDatetimeFormats::class,
+)
+@Composable
+private fun SettingScreenContent(
+    innerPadding: PaddingValues,
+    navController: NavController,
+    viewModel: SettingsViewModel,
+    sharedViewModel: SharedViewModel,
+    lyricsSourcesViewModel: LyricsSourcesViewModel,
+    blockedContentViewModel: BlockedContentViewModel,
 ) {
     val platformContext = LocalPlatformContext.current
     val localDensity = LocalDensity.current
@@ -715,8 +768,8 @@ fun SettingScreen(
     val themeMode by sharedViewModel.getThemeMode().collectAsStateWithLifecycle(DataStoreManager.THEME_MODE_DARK)
     val themeColorSource by sharedViewModel.getThemeColorSource().collectAsStateWithLifecycle(DataStoreManager.THEME_COLOR_DEFAULT)
     val customThemeColorHex by sharedViewModel.getCustomThemeColor().collectAsStateWithLifecycle(DataStoreManager.DEFAULT_THEME_COLOR_HEX)
-    val nowPlayingStyle by sharedViewModel.getNowPlayingStyle().collectAsStateWithLifecycle(DataStoreManager.NOW_PLAYING_STYLE_SPOTIFY)
-    val lyricsStyle by sharedViewModel.getLyricsStyle().collectAsStateWithLifecycle(DataStoreManager.LYRICS_STYLE_CLASSIC)
+    val nowPlayingStyle = currentPlayerStyle(sharedViewModel)
+    val lyricsStyle = currentLyricStyle()
     val romanizationStored by sharedViewModel.getRomanizationLanguages().collectAsStateWithLifecycle("")
     val japaneseDictionaryState by viewModel.japaneseDictionaryState.collectAsStateWithLifecycle()
     var showColorPickerDialog by rememberSaveable { mutableStateOf(false) }
@@ -791,36 +844,41 @@ fun SettingScreen(
     // against it through LocalSettingSearch, so nothing below has to know the search exists.
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val searchText = remember(searchQuery) { searchKey(searchQuery.trim()) }
-    // The toolbar is part of the list and scrolls away with it; a pinned, frosted copy takes over
-    // once the Devices group has gone under it — Playlist's and Artist's way. The group's height
-    // (top padding, header, card) is the scroll that carries it fully under the bar.
-    var devicesGroupHeightPx by remember { mutableIntStateOf(0) }
+    val phone = LocalPhonePlayer.current != null
+    var page by rememberSaveable { mutableStateOf<PhoneSettingsPage?>(null) }
+    val onBack: () -> Unit = {
+        when {
+            phone && searchText.isNotEmpty() -> searchQuery = ""
+            phone && page != null -> page = null
+            else -> navController.navigateUp()
+        }
+    }
+    PlatformBackHandler(enabled = phone && (page != null || searchText.isNotEmpty()), onBack = onBack)
+    LaunchedEffect(page) { settingListState.scrollToItem(0) }
+    val headerTitle = page?.let { stringResource(it.label) } ?: stringResource(Res.string.settings)
+
+    // Show the pinned toolbar when the in-list copy scrolls out of view.
+    var toolbarHeightPx by remember { mutableIntStateOf(0) }
     val showPinnedBar by remember {
         derivedStateOf {
             settingListState.firstVisibleItemIndex > 0 ||
-                settingListState.firstVisibleItemScrollOffset > devicesGroupHeightPx
+                settingListState.firstVisibleItemScrollOffset >= toolbarHeightPx && toolbarHeightPx > 0
         }
     }
     // The list's side margin, which the in-list toolbar stretches back across.
-    val listSidePadding = 16.dp
-    // Home-family ambient ground, and like Home's it SCROLLS AWAY with the content instead of
-    // hanging off the ceiling. Still a sibling (so it sits behind the floating bar), but its draw
-    // rides the list: exact tracking while item 0 is on screen, parked off-screen after. Item 0 is
-    // taller than the glow, so the glow has fully left before the branch ever switches — no jump.
-    // graphicsLayer reads the state in the DRAW phase, so scrolling redraws without recomposing.
-    // Tinted with the app's own primary rather than the song playing: this page is about the app.
-    AmbientThemeGlow(
-        tint = MaterialTheme.colorScheme.primary,
-        modifier =
-            Modifier.graphicsLayer {
-                translationY =
-                    if (settingListState.firstVisibleItemIndex == 0) {
-                        -settingListState.firstVisibleItemScrollOffset.toFloat()
-                    } else {
-                        -size.height
-                    }
+    val listSidePadding = if (phone) 20.dp else 16.dp
+    if (!phone) {
+        AmbientThemeGlow(
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.graphicsLayer {
+                translationY = if (settingListState.firstVisibleItemIndex == 0) {
+                    -settingListState.firstVisibleItemScrollOffset.toFloat()
+                } else {
+                    -size.height
+                }
             },
-    )
+        )
+    }
     CompositionLocalProvider(LocalSettingSearch provides searchText) {
         LazyColumn(
             state = settingListState,
@@ -830,18 +888,22 @@ fun SettingScreen(
                     .padding(horizontal = listSidePadding)
                     .hazeSource(hazeState),
         ) {
-            item(key = "user_interface") {
+            fun section(key: String, content: @Composable LazyItemScope.() -> Unit) {
+                val globalSearch = searchText.isNotEmpty() && page == null
+                if (!phone || globalSearch || page?.keys?.contains(key) == true) {
+                    item(key = key, content = content)
+                }
+            }
+
+            item(key = "settings_header") {
                 Column {
-                    // Was its own item. Folded in so item 0 is taller than the glow — the glow's
-                    // translation tracks item 0's offset exactly and parks once it scrolls past, and a
-                    // 64dp item 0 would have switched branches while the glow was still half-visible.
-                    // The toolbar's in-list copy, stretched across the list's side margin so it sits exactly
-                    // where the pinned copy appears; the list's top padding already clears the status bar.
                     SettingTopBar(
-                        onBack = { navController.navigateUp() },
+                        onBack = onBack,
+                        title = headerTitle,
+                        large = phone,
                         windowInsets = WindowInsets(0),
                         modifier =
-                            Modifier.layout { measurable, constraints ->
+                            Modifier.onSizeChanged { toolbarHeightPx = it.height }.layout { measurable, constraints ->
                                 val bleed = listSidePadding.roundToPx()
                                 val width = constraints.maxWidth + 2 * bleed
                                 val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
@@ -857,53 +919,64 @@ fun SettingScreen(
                         shape = SettingGroupShape,
                         containerColor = settingGroupBackground(),
                     )
-                    // Above every section, and inside item 0 rather than an item of its own, for the
-                    // glow reason above.
-                    SettingGroup(
-                        title = stringResource(Res.string.login_sync_section),
-                        modifier = Modifier.onSizeChanged { devicesGroupHeightPx = it.height },
-                    ) {
-                        val syncPeer = librarySyncState.peers.firstOrNull()
-                        SettingItem(
-                            title =
-                                stringResource(
-                                    if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) Res.string.login_sync_android_title else Res.string.login_sync_desktop_title,
-                                ),
-                            subtitle =
-                                when {
-                                    getPlatform() != Platform.Android && getPlatform() != Platform.iOS -> stringResource(Res.string.login_sync_desktop_description)
-                                    syncPeer != null -> stringResource(Res.string.library_sync_send_logins_paired, syncPeer.name)
-                                    else -> stringResource(Res.string.login_sync_android_description)
-                                },
-                            onClick = { showLoginSyncDialog = true },
-                        )
-                        SettingItem(
-                            title = stringResource(Res.string.library_sync_title),
-                            subtitle =
-                                when {
-                                    librarySyncState.problem == LibrarySyncProblem.WINDOWS_PUBLIC_NETWORK -> {
-                                        stringResource(Res.string.library_sync_windows_public)
-                                    }
-
-                                    syncPeer == null -> {
-                                        stringResource(
-                                            if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) {
-                                                Res.string.library_sync_not_paired_android
-                                            } else {
-                                                Res.string.library_sync_not_paired_desktop
-                                            },
-                                        )
-                                    }
-
-                                    else -> {
-                                        val names = librarySyncState.peers.joinToString { it.name }
-                                        librarySyncState.lastSyncAt?.let { stringResource(Res.string.library_sync_peer_synced, names, syncedAgo(it)) }
-                                            ?: stringResource(Res.string.library_sync_peer_not_synced, names)
-                                    }
-                                },
-                            onClick = { showLibrarySyncDialog = true },
-                        )
+                    if (phone && page == null && searchText.isEmpty()) {
+                        PhoneSettingsIndex(onOpen = { page = it })
                     }
+                }
+            }
+            section("devices") {
+                SettingGroup(
+                    title = stringResource(Res.string.login_sync_section),
+                ) {
+                    val syncPeer = librarySyncState.peers.firstOrNull()
+                    SettingItem(
+                        title =
+                            stringResource(
+                                if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) Res.string.login_sync_android_title else Res.string.login_sync_desktop_title,
+                            ),
+                        subtitle =
+                            when {
+                                getPlatform() != Platform.Android && getPlatform() != Platform.iOS -> stringResource(Res.string.login_sync_desktop_description)
+                                syncPeer != null -> stringResource(Res.string.library_sync_send_logins_paired, syncPeer.name)
+                                else -> stringResource(Res.string.login_sync_android_description)
+                            },
+                        onClick = { showLoginSyncDialog = true },
+                    )
+                    SettingItem(
+                        title = stringResource(Res.string.library_sync_title),
+                        subtitle =
+                            when {
+                                librarySyncState.problem == LibrarySyncProblem.WINDOWS_PUBLIC_NETWORK -> {
+                                    stringResource(Res.string.library_sync_windows_public)
+                                }
+
+                                syncPeer == null -> {
+                                    stringResource(
+                                        if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) {
+                                            Res.string.library_sync_not_paired_android
+                                        } else {
+                                            Res.string.library_sync_not_paired_desktop
+                                        },
+                                    )
+                                }
+
+                                else -> {
+                                    val names = librarySyncState.peers.joinToString { it.name }
+                                    librarySyncState.lastSyncAt?.let { stringResource(Res.string.library_sync_peer_synced, names, syncedAgo(it)) }
+                                        ?: stringResource(Res.string.library_sync_peer_not_synced, names)
+                                }
+                            },
+                        onClick = { showLibrarySyncDialog = true },
+                    )
+                }
+            }
+            item(key = "appearance_top") {
+                if (phone && (page == PhoneSettingsPage.APPEARANCE || (page == null && searchText.isNotEmpty()))) {
+                    PhoneAppearance(sharedViewModel)
+                }
+            }
+            section("user_interface") {
+                Column {
                     SettingGroup(title = stringResource(Res.string.user_interface)) {
                         val themeModeLabels =
                             listOf(
@@ -941,44 +1014,45 @@ fun SettingScreen(
                         // themselves. The requirement is spelled out on the option itself rather than left
                         // for the user to discover after switching.
                         val requiresAndroid12 = " (" + stringResource(Res.string.requires_android_12) + ")"
-                        val nowPlayingStyleLabels =
-                            listOf(
+                        if (!phone) {
+                            val nowPlayingStyleLabels = listOf(
                                 DataStoreManager.NOW_PLAYING_STYLE_SPOTIFY to stringResource(Res.string.now_playing_style_spotify),
                                 DataStoreManager.NOW_PLAYING_STYLE_M3_EXPRESSIVE to stringResource(Res.string.now_playing_style_m3_expressive),
                                 DataStoreManager.NOW_PLAYING_STYLE_APPLE_MUSIC to
                                     stringResource(Res.string.now_playing_style_apple_music) + requiresAndroid12,
                                 DataStoreManager.NOW_PLAYING_STYLE_SOUNDCLOUD to stringResource(Res.string.now_playing_style_soundcloud),
                             )
-                        SettingItem(
-                            title = stringResource(Res.string.now_playing_style),
-                            subtitle = nowPlayingStyleLabels.firstOrNull { it.first == nowPlayingStyle }?.second ?: "",
-                            onClick = {
-                                viewModel.setAlertData(
-                                    SettingAlertState(
-                                        title = runBlocking { getString(Res.string.now_playing_style) },
-                                        selectOne =
-                                            SettingAlertState.SelectData(
-                                                listSelect = nowPlayingStyleLabels.map { (it.first == nowPlayingStyle) to it.second },
-                                            ),
-                                        confirm =
-                                            runBlocking { getString(Res.string.change) } to { state ->
-                                                val selected = state.selectOne?.getSelected()
-                                                nowPlayingStyleLabels.firstOrNull { it.second == selected }?.first?.let {
-                                                    sharedViewModel.setNowPlayingStyle(it)
-                                                }
-                                            },
-                                        dismiss = runBlocking { getString(Res.string.cancel) },
-                                    ),
-                                )
-                            },
-                        )
+                            SettingItem(
+                                title = stringResource(Res.string.now_playing_style),
+                                subtitle = nowPlayingStyleLabels.firstOrNull { it.first == nowPlayingStyle }?.second ?: "",
+                                onClick = {
+                                    viewModel.setAlertData(
+                                        SettingAlertState(
+                                            title = runBlocking { getString(Res.string.now_playing_style) },
+                                            selectOne =
+                                                SettingAlertState.SelectData(
+                                                    listSelect = nowPlayingStyleLabels.map { (it.first == nowPlayingStyle) to it.second },
+                                                ),
+                                            confirm =
+                                                runBlocking { getString(Res.string.change) } to { state ->
+                                                    val selected = state.selectOne?.getSelected()
+                                                    nowPlayingStyleLabels.firstOrNull { it.second == selected }?.first?.let {
+                                                        sharedViewModel.setNowPlayingStyle(it)
+                                                    }
+                                                },
+                                            dismiss = runBlocking { getString(Res.string.cancel) },
+                                        ),
+                                    )
+                                },
+                            )
+                        }
                         // Android only: the launcher entry is an activity-alias the app switches, and
                         // Desktop keeps its packaged icon, so there currentAppIcon() is null and the row is gone.
                         val appIcon = remember { currentAppIcon() }
                         appIcon?.let { current ->
                             val appIconOptions =
                                 listOf(
-                                    Triple(AppIconStyle.LIQUID_GLASS, stringResource(Res.string.app_icon_liquid_glass), Res.drawable.app_icon_option_liquid_glass),
+                                    Triple(AppIconStyle.LIQUID_GLASS, "Dino Music", Res.drawable.dino_mark),
                                     Triple(AppIconStyle.OLD_SCHOOL, stringResource(Res.string.app_icon_old_school), Res.drawable.app_icon_option_old_school),
                                     Triple(AppIconStyle.MINIMALISM_LIGHT, stringResource(Res.string.app_icon_minimalism_light), Res.drawable.app_icon_option_minimalism_light),
                                     Triple(AppIconStyle.MINIMALISM_DARK, stringResource(Res.string.app_icon_minimalism_dark), Res.drawable.app_icon_option_minimalism_dark),
@@ -1030,7 +1104,12 @@ fun SettingScreen(
                         // the choice would be between Classic and a broken-looking Classic.
                         if (isLyricsBlurSupported()) {
                             val lyricsStyleLabels =
-                                listOf(
+                                if (LocalPhonePlayer.current != null) {
+                                    listOf(
+                                        DataStoreManager.LYRICS_STYLE_CLASSIC to stringResource(Res.string.phone_motion),
+                                        DataStoreManager.LYRICS_STYLE_APPLE_MUSIC to stringResource(Res.string.phone_depth),
+                                    )
+                                } else listOf(
                                     DataStoreManager.LYRICS_STYLE_CLASSIC to stringResource(Res.string.lyrics_style_classic),
                                     DataStoreManager.LYRICS_STYLE_APPLE_MUSIC to
                                         stringResource(Res.string.lyrics_style_apple_music) + requiresAndroid12,
@@ -1271,7 +1350,7 @@ fun SettingScreen(
                     }
                 }
             }
-            item(key = "content") {
+            section("content") {
                 SettingGroup(title = stringResource(Res.string.content)) {
                     SettingItem(
                         title = stringResource(Res.string.youtube_account),
@@ -1754,7 +1833,7 @@ fun SettingScreen(
             }
             if (getPlatform() == Platform.iOS) {
                 // iOS has no system equalizer to choose, so its Audio group carries only the two switches.
-                item(key = "audio") {
+                section("audio") {
                     SettingGroup(title = stringResource(Res.string.audio)) {
                         SettingItem(
                             title = stringResource(Res.string.normalize_volume),
@@ -1770,7 +1849,7 @@ fun SettingScreen(
                 }
             }
             if (getPlatform() == Platform.Android) {
-                item(key = "audio") {
+                section("audio") {
                     SettingGroup(title = stringResource(Res.string.audio)) {
                         SettingItem(
                             title = stringResource(Res.string.normalize_volume),
@@ -1830,7 +1909,7 @@ fun SettingScreen(
                     }
                 }
             }
-            item(key = "playback") {
+            section("playback") {
                 SettingGroup(title = stringResource(Res.string.playback)) {
                     // Under Playback rather than Audio because that whole group sits inside an
                     // Android-only branch — "Open system equalizer" is an Android feature — and this
@@ -2048,7 +2127,7 @@ fun SettingScreen(
             // Deliberately not part of "storage" further down, which is Android-only: tracking and the
             // rows it leaves behind exist on Desktop just the same. The switch that produces the history
             // and the button that erases it belong together.
-            item(key = "listening_history") {
+            section("listening_history") {
                 SettingGroup(title = stringResource(Res.string.listening_history)) {
                     SettingItem(
                         title = stringResource(Res.string.local_tracking_title),
@@ -2078,7 +2157,7 @@ fun SettingScreen(
                     )
                 }
             }
-            item(key = "lyrics") {
+            section("lyrics") {
                 SettingGroup(title = stringResource(Res.string.lyrics)) {
                     SettingItem(
                         title = stringResource(Res.string.lyrics_sources),
@@ -2239,7 +2318,7 @@ fun SettingScreen(
                     )
                 }
             }
-            item(key = "AI") {
+            section("AI") {
                 SettingGroup(title = stringResource(Res.string.ai)) {
                     SettingItem(
                         title = stringResource(Res.string.ai_provider),
@@ -2395,7 +2474,7 @@ fun SettingScreen(
                     )
                 }
             }
-            item(key = "spotify") {
+            section("spotify") {
                 SettingGroup(title = stringResource(Res.string.spotify)) {
                     SettingItem(
                         // The title follows the state: a row that still reads "Log in" while logged in
@@ -2444,7 +2523,7 @@ fun SettingScreen(
                     )
                 }
             }
-            item(key = "discord") {
+            section("discord") {
                 SettingGroup(title = stringResource(Res.string.discord_integration)) {
                     SettingItem(
                         title =
@@ -2480,7 +2559,7 @@ fun SettingScreen(
             // Hidden entirely when the build carries no Last.fm credentials — a FOSS build, or a full
             // build whose local.properties has no key.
             if (viewModel.lastfmAvailable) {
-                item(key = "lastfm") {
+                section("lastfm") {
                     SettingGroup(title = stringResource(Res.string.lastfm_integration)) {
                         SettingItem(
                             title =
@@ -2515,7 +2594,7 @@ fun SettingScreen(
                 }
             }
             // ListenBrainz needs no app credentials, so unlike Last.fm it shows in every build.
-            item(key = "listenbrainz") {
+            section("listenbrainz") {
                 SettingGroup(title = stringResource(Res.string.listenbrainz)) {
                     SettingItem(
                         title =
@@ -2566,7 +2645,7 @@ fun SettingScreen(
                     )
                 }
             }
-            item(key = "sponsor_block") {
+            section("sponsor_block") {
                 SettingGroup(
                     title = stringResource(Res.string.sponsorBlock),
                     // The project's note sits under the card, where a grouped list keeps its explanations.
@@ -2642,7 +2721,7 @@ fun SettingScreen(
                 }
             }
             if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) {
-                item(key = "storage") {
+                section("storage") {
                     SettingGroup(title = stringResource(Res.string.storage)) {
                         SettingItem(
                             title = stringResource(Res.string.player_cache),
@@ -2951,7 +3030,7 @@ fun SettingScreen(
                     }
                 }
             }
-            item(key = "backup") {
+            section("backup") {
                 SettingGroup(
                     title = stringResource(Res.string.backup),
                     footer = {
@@ -3112,7 +3191,7 @@ fun SettingScreen(
                     )
                 }
             }
-            item(key = "about_us") {
+            section("about_us") {
                 SettingGroup(title = stringResource(Res.string.about_us)) {
                     SettingItem(
                         title = stringResource(Res.string.version),
@@ -3178,9 +3257,9 @@ fun SettingScreen(
                     )
                     SettingItem(
                         title = stringResource(Res.string.author),
-                        subtitle = stringResource(Res.string.maxrave_dev),
+                        subtitle = "FALLENzx",
                         onClick = {
-                            uriHandler.openUri("https://github.com/maxrave-dev")
+                            uriHandler.openUri("https://github.com/nhatdduy11-png/SimpMusic")
                         },
                     )
                     SettingItem(
@@ -3220,7 +3299,7 @@ fun SettingScreen(
                     )
                 }
             }
-            item(key = "developer_option") {
+            section("developer_option") {
                 SettingGroup(title = stringResource(Res.string.developer_option)) {
                     SettingItem(
                         title = stringResource(Res.string.app_log),
@@ -3877,7 +3956,8 @@ fun SettingScreen(
         exit = fadeOut() + slideOutVertically(),
     ) {
         SettingTopBar(
-            onBack = { navController.navigateUp() },
+            onBack = onBack,
+            title = headerTitle,
             // The house recipe from AlbumScreen's bars, thinned: ultraThin's built-in tint stacked
             // on this page's dark ground read as a solid lid. 0.3 keeps the blur doing the work and
             // the tint only settling legibility.
@@ -3894,14 +3974,16 @@ fun SettingScreen(
 @Composable
 private fun SettingTopBar(
     onBack: () -> Unit,
+    title: String,
+    large: Boolean = false,
     modifier: Modifier = Modifier,
     windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
 ) {
     TopAppBar(
         title = {
             Text(
-                text = stringResource(Res.string.settings),
-                style = typo().titleMedium,
+                text = title,
+                style = if (large) typo().headlineMedium.copy(fontSize = 27.sp, fontWeight = FontWeight.Bold) else typo().titleMedium,
             )
         },
         navigationIcon = {
@@ -3932,7 +4014,7 @@ private fun SettingTopBar(
  * half-populated with no way to tell the user which half.
  */
 @Composable
-private fun ImportProgressDialog(
+internal fun ImportProgressDialog(
     progress: ImportProgress,
     onDismiss: () -> Unit,
 ) {

@@ -84,9 +84,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -133,7 +131,12 @@ import com.maxrave.simpmusic.ui.component.HeartCheckBox
 import com.maxrave.simpmusic.ui.component.LyricsOffsetBar
 import com.maxrave.simpmusic.ui.component.LyricsView
 import com.maxrave.simpmusic.ui.component.PlayPauseButton
+import com.maxrave.simpmusic.ui.component.PlayerArtworkBackdrop
 import com.maxrave.simpmusic.ui.component.PlayerControlLayout
+import com.maxrave.simpmusic.ui.component.PlayerTools
+import com.maxrave.simpmusic.ui.component.PlayerToolsSheet
+import com.maxrave.simpmusic.ui.component.plainTransport
+import com.maxrave.simpmusic.ui.component.playerCoverRadius
 import com.maxrave.simpmusic.ui.component.ValueSlider
 import com.maxrave.simpmusic.ui.component.hasTiming
 import com.maxrave.simpmusic.ui.component.lyrics.ShareLyricsSheet
@@ -158,6 +161,8 @@ import com.maxrave.simpmusic.ui.screen.player.content.applemusic.AudioOutputShee
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.blackMoreOverlay
 import com.maxrave.simpmusic.ui.theme.overlay
+import com.maxrave.simpmusic.ui.theme.smokedGlass
+import com.maxrave.simpmusic.ui.theme.smokedPanel
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.LyricsProvider
 import com.maxrave.simpmusic.viewModel.UIEvent
@@ -212,6 +217,7 @@ fun NowPlayingContentSpotify(
     actions: NowPlayingContentActions,
 ) {
     val screenInfo = getScreenSizeInfo()
+    val coverShape = RoundedCornerShape(playerCoverRadius().dp)
 
     val localDensity = LocalDensity.current
     val uriHandler = LocalUriHandler.current
@@ -269,62 +275,15 @@ fun NowPlayingContentSpotify(
         }
     }
 
-    Box {
+    Box(Modifier.background(Color.Black)) {
+        if (state.showHideMiddleLayout) {
+            PlayerArtworkBackdrop(state.screenData.bitmap, state.startColor.value, Modifier.matchParentSize())
+        }
         Column(
             Modifier
                 .verticalScroll(
                     state.mainScrollState,
                     enabled = state.isExpanded,
-                )
-                // Horizontal swipe is handled by the unified ArtworkPager below.
-                // Spacers in this Column have no pointer input and don't block hits, so
-                // drags fall through to the Pager.
-                .then(
-                    if (state.showHideMiddleLayout) {
-                        Modifier
-                            // The backdrop fills the whole scrollable content, then the gradient
-                            // is drawn over just the first screen height. Using background() for
-                            // the gradient instead would stretch it across the entire content,
-                            // which is what made it run on forever while scrolling.
-                            .background(PlayerBackdropColor)
-                            .drawBehind {
-                                val gradientHeight = screenInfo.hPX.toFloat()
-                                val area = Size(size.width, gradientHeight)
-                                // Palette gradient, keeping its diagonal angle.
-                                drawRect(
-                                    brush =
-                                        Brush.linearGradient(
-                                            colors =
-                                                listOf(
-                                                    state.startColor.value,
-                                                    state.endColor.value,
-                                                ),
-                                            start = state.gradientOffset.start,
-                                            end = state.gradientOffset.end,
-                                        ),
-                                    size = area,
-                                )
-                                // Vertical fade to the backdrop colour, fully opaque from 90%
-                                // down, so the bottom edge meets the area underneath seamlessly
-                                // across the whole width. Adding the same colour as a stop to
-                                // the diagonal gradient above could not do that — it would only
-                                // arrive in one corner and leave a visible diagonal seam.
-                                drawRect(
-                                    brush =
-                                        smoothScrimBrush(
-                                            from = PlayerBackdropColor.copy(alpha = 0f),
-                                            to = PlayerBackdropColor,
-                                            startY = 0f,
-                                            // Reaches full opacity at 95% and is held there by Clamp,
-                                            // same as the old `0.95f to PlayerBackdropColor` stop.
-                                            endY = gradientHeight * 0.95f,
-                                        ),
-                                    size = area,
-                                )
-                            }
-                    } else {
-                        Modifier.background(Color.Black)
-                    },
                 ),
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
@@ -557,7 +516,7 @@ fun NowPlayingContentSpotify(
                                                     .background(Color.Transparent)
                                                     .shadow(
                                                         elevation = 3.dp,
-                                                        shape = ArtworkShape,
+                                                        shape = coverShape,
                                                         spotColor =
                                                             state.spotShadowColor.copy(
                                                                 alpha = 0.6f,
@@ -605,7 +564,7 @@ fun NowPlayingContentSpotify(
                                                             },
                                                         ).background(Color.Transparent)
                                                         .clip(
-                                                            ArtworkShape,
+                                                            coverShape,
                                                         ).alpha(
                                                             if (!state.screenData.isVideo || !state.shouldShowVideo) 1f else 0f,
                                                         ),
@@ -628,7 +587,7 @@ fun NowPlayingContentSpotify(
                                                 modifier =
                                                     Modifier
                                                         .aspectRatio(state.videoAspectRatio)
-                                                        .clip(ArtworkShape)
+                                                        .clip(coverShape)
                                                         .background(Color.Black),
                                             ) {
                                                 Box(Modifier.fillMaxSize()) {
@@ -784,7 +743,7 @@ fun NowPlayingContentSpotify(
                                                     .background(Color.Transparent)
                                                     .shadow(
                                                         elevation = 3.dp,
-                                                        shape = ArtworkShape,
+                                                        shape = coverShape,
                                                         spotColor = Color.Black.copy(alpha = 0.4f),
                                                         ambientColor = Color.Transparent,
                                                     ),
@@ -818,7 +777,7 @@ fun NowPlayingContentSpotify(
                                                         .padding(3.dp)
                                                         .fillMaxWidth()
                                                         .aspectRatio(1f)
-                                                        .clip(ArtworkShape),
+                                                        .clip(coverShape),
                                             )
                                         }
                                     }
@@ -1020,6 +979,7 @@ fun NowPlayingContentSpotify(
                                 Column(
                                     Modifier
                                         .alpha(state.controlLayoutAlpha)
+                                        .padding(horizontal = 10.dp)
                                         .onGloballyPositioned {
                                             infoLayoutHeightDp =
                                                 with(localDensity) {
@@ -1028,7 +988,9 @@ fun NowPlayingContentSpotify(
                                                         .value
                                                         .toInt()
                                                 }
-                                        },
+                                        }
+                                        .smokedPanel()
+                                        .padding(vertical = 8.dp),
                                 ) {
                                     NowPlayingTrackInfoRow(
                                         state = state,
@@ -1307,14 +1269,7 @@ fun NowPlayingContentSpotify(
                             visible = state.screenData.lyricsData != null,
                             modifier = Modifier.padding(top = 10.dp),
                         ) {
-                            ElevatedCard(
-                                onClick = {},
-                                shape = RoundedCornerShape(8.dp),
-                                colors =
-                                    CardDefaults.elevatedCardColors().copy(
-                                        containerColor = state.startColor.value,
-                                    ),
-                            ) {
+                            Box(Modifier.fillMaxWidth().smokedPanel()) {
                                 Column(modifier = Modifier.padding(15.dp)) {
                                     Spacer(modifier = Modifier.height(5.dp))
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1498,17 +1453,12 @@ fun NowPlayingContentSpotify(
                                 onClick = {
                                     actions.onNavigateToArtist()
                                 },
-                                shape = RoundedCornerShape(8.dp),
-                                colors =
-                                    CardDefaults.elevatedCardColors().copy(
-                                        containerColor = Color(0xFF212121),
-                                    ),
+                                modifier = Modifier.smokedPanel(),
+                                shape = RoundedCornerShape(24.dp),
+                                elevation = CardDefaults.elevatedCardElevation(0.dp),
+                                colors = CardDefaults.elevatedCardColors(containerColor = Color.Transparent, contentColor = Color.White),
                             ) {
                                 Column(modifier = Modifier.fillMaxWidth()) {
-                                    // Artwork occupies the top of the card; only the section
-                                    // label sits on top of it. Name and subscriber count moved
-                                    // below onto the solid card surface so they stay readable
-                                    // regardless of how bright the artist photo is.
                                     Box(
                                         modifier =
                                             Modifier
@@ -1529,9 +1479,6 @@ fun NowPlayingContentSpotify(
                                             error = rememberHolderPainter(),
                                             contentDescription = null,
                                             contentScale = ContentScale.Crop,
-                                            // No explicit clip: the ElevatedCard already clips to
-                                            // its 8.dp shape, so only the card's top corners round
-                                            // and the image meets the panel below flush.
                                             modifier = Modifier.fillMaxSize(),
                                         )
                                         // Scrim behind the label: artist photos are often bright
@@ -1583,11 +1530,10 @@ fun NowPlayingContentSpotify(
                         AnimatedVisibility(visible = state.screenData.songInfoData != null) {
                             ElevatedCard(
                                 onClick = {},
-                                shape = RoundedCornerShape(8.dp),
-                                colors =
-                                    CardDefaults.elevatedCardColors().copy(
-                                        containerColor = state.startColor.value,
-                                    ),
+                                modifier = Modifier.smokedPanel(),
+                                shape = RoundedCornerShape(24.dp),
+                                elevation = CardDefaults.elevatedCardElevation(0.dp),
+                                colors = CardDefaults.elevatedCardColors(containerColor = Color.Transparent, contentColor = Color.White),
                             ) {
                                 Column(
                                     Modifier
@@ -1666,20 +1612,12 @@ fun NowPlayingContentSpotify(
             exit = fadeOut() + slideOutVertically(),
         ) {
             ElevatedCard(
-                elevation = CardDefaults.elevatedCardElevation(10.dp),
+                elevation = CardDefaults.elevatedCardElevation(0.dp),
                 shape = RectangleShape,
-                colors =
-                    CardDefaults.elevatedCardColors(
-                        containerColor =
-                            state.startColor.value
-                                .copy(
-                                    red = state.startColor.value.red - 0.05f,
-                                    green = state.startColor.value.green - 0.05f,
-                                    blue = state.startColor.value.blue - 0.05f,
-                                ),
-                    ),
+                colors = CardDefaults.elevatedCardColors(containerColor = Color.Transparent, contentColor = Color.White),
                 modifier =
                     Modifier
+                        .smokedGlass(RectangleShape)
                         .clipToBounds()
                         .wrapContentHeight()
                         .fillMaxWidth(),
@@ -1840,6 +1778,10 @@ internal fun NowPlayingTrackInfoRow(
     actions: NowPlayingContentActions,
     showCanvasThumbnail: Boolean = true,
 ) {
+    var audioOpen by remember { mutableStateOf(false) }
+    if (audioOpen) {
+        PlayerToolsSheet(PlayerTools.Audio, state.screenData.thumbnailURL) { audioOpen = false }
+    }
     Row(
         modifier =
             Modifier
@@ -1894,6 +1836,18 @@ internal fun NowPlayingTrackInfoRow(
                 state = artistRowState,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                state.audioQualityLabel?.let { quality ->
+                    item {
+                        Text(
+                            text = quality,
+                            style = typo().labelSmall,
+                            color = Color.White,
+                            modifier = Modifier.padding(end = 8.dp).smokedGlass()
+                                .clickable(enabled = getPlatform() != Platform.iOS) { audioOpen = true }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                }
                 item(state.screenData.isExplicit) {
                     AnimatedVisibility(visible = state.screenData.isExplicit) {
                         ExplicitBadge(
@@ -2164,6 +2118,7 @@ internal fun ColumnScope.SpotifyPlaybackControls(
     // Control Button Layout
     PlayerControlLayout(
         state.controllerState,
+        plainPlayPause = plainTransport(),
     ) {
         actions.onUIEvent(it)
     }

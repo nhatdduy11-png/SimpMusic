@@ -77,6 +77,7 @@ import com.maxrave.simpmusic.expect.ui.LocalAppBackdrop
 import com.maxrave.simpmusic.expect.ui.rememberBackdrop
 import com.maxrave.simpmusic.extension.copy
 import com.maxrave.simpmusic.ui.component.AppBottomNavigationBar
+import com.maxrave.simpmusic.ui.component.PhonePlayerHost
 import com.maxrave.simpmusic.ui.component.AppNavigationRail
 import com.maxrave.simpmusic.ui.component.DesktopSidebar
 import com.maxrave.simpmusic.ui.component.LiquidGlassAppBottomNavigationBar
@@ -100,8 +101,8 @@ import com.maxrave.simpmusic.ui.navigation.destination.list.PlaylistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.player.FullscreenDestination
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.ui.navigation.graph.AppNavigationGraph
+import com.maxrave.simpmusic.ui.navigation.graph.LocalDockHeight
 import com.maxrave.simpmusic.ui.screen.MiniPlayer
-import com.maxrave.simpmusic.ui.screen.other.UnofficialBuildScreen
 import com.maxrave.simpmusic.ui.screen.player.NowPlayingScreen
 import com.maxrave.simpmusic.ui.screen.player.NowPlayingScreenContent
 import com.maxrave.simpmusic.ui.theme.AppTheme
@@ -196,7 +197,7 @@ fun App(
     val themeMode by viewModel.getThemeMode().collectAsStateWithLifecycle(DataStoreManager.THEME_MODE_DARK)
     val themeColorSource by viewModel.getThemeColorSource().collectAsStateWithLifecycle(DataStoreManager.THEME_COLOR_DEFAULT)
     val customThemeColorHex by viewModel.getCustomThemeColor().collectAsStateWithLifecycle(DataStoreManager.DEFAULT_THEME_COLOR_HEX)
-    val isOfficialBuild by viewModel.isOfficialBuild.collectAsStateWithLifecycle()
+
     // MiniPlayer visibility: derived, never stored.
     //
     // This used to be a rememberSaveable Boolean written by a LaunchedEffect. Two things went
@@ -568,10 +569,6 @@ fun App(
         systemFont = systemFont,
         textSize = textSize,
     ) {
-        if (!isOfficialBuild) {
-            UnofficialBuildScreen()
-            return@AppTheme
-        }
         // Read inside AppTheme so MaterialTheme reflects the resolved scheme.
         val isLightScheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
 
@@ -586,6 +583,8 @@ fun App(
         // On Desktop the page is the panel: its colour is painted outside the recorded layer, and
         // colorScheme.background carries the seed's hue, which the glass's saturation boost brings out.
         val backdrop = rememberBackdrop(if (isDesktopShell) desktopPanel else MaterialTheme.colorScheme.background)
+        val phone = getPlatform() == Platform.Android && !isTablet
+        PhonePlayerHost(phone, isShowNowPlaylistScreen, navController, viewModel, { isShowNowPlaylistScreen = it }) {
         Scaffold(
             // Watches for userStarted without consuming anything. Dialogs and sheets are windows or
             // layers of their own, so a press inside one (closing the update dialog, say) does not count.
@@ -609,12 +608,11 @@ fun App(
                         enter = fadeIn() + slideInHorizontally(),
                         exit = fadeOut(),
                     ) {
-                        // On Android both materials go through the folding bar, which draws the mini
-                        // player itself. Desktop keeps the always-open flat bar under its own one.
-                        val useFoldingBar = getPlatform() == Platform.Android || getPlatform() == Platform.iOS || isLiquidGlassEnabled == TRUE
+                        // Android and iOS host their own mini player with the platform bar.
+                        val usePlatformBar = getPlatform() == Platform.Android || getPlatform() == Platform.iOS
                         Column {
                             AnimatedVisibility(
-                                isShowMiniPlayer && !useFoldingBar && isLiquidGlassEnabled == DataStoreManager.FALSE,
+                                isShowMiniPlayer && !usePlatformBar,
                                 enter = fadeIn() + slideInHorizontally(),
                                 exit = fadeOut(),
                             ) {
@@ -640,7 +638,7 @@ fun App(
                                     },
                                 )
                             }
-                            if (useFoldingBar) {
+                            if (usePlatformBar) {
                                 LiquidGlassAppBottomNavigationBar(
                                     navController = navController,
                                     backdrop = backdrop,
@@ -671,7 +669,8 @@ fun App(
                     Modifier
                         .fillMaxSize()
                         .then(
-                            if (isLiquidGlassEnabled == TRUE && !isTablet) {
+                            if (!isTablet && (isLiquidGlassEnabled == TRUE ||
+                                    (phone && com.maxrave.simpmusic.expect.ui.isLyricsBlurSupported()))) {
                                 Modifier.layerBackdrop(backdrop)
                             } else {
                                 Modifier
@@ -810,6 +809,7 @@ fun App(
                                             ).hazeSource(hazeState),
                                     ) {
                                         CompositionLocalProvider(
+                                            LocalDockHeight provides innerPadding.calculateBottomPadding(),
                                             LocalAppDialogOpen provides appDialogOpen,
                                             LocalNowPlayingOpen provides isShowNowPlaylistScreen,
                                             LocalUserStarted provides userStarted,
@@ -924,7 +924,7 @@ fun App(
                     }
                 }
 
-                if (isShowNowPlaylistScreen && !isTabletLandscape) {
+                if (!phone && isShowNowPlaylistScreen && !isTabletLandscape) {
                     ForceDarkContent {
                         NowPlayingScreen(
                             navController = navController,
@@ -1178,5 +1178,6 @@ fun App(
                 }
             },
         )
+        }
     }
 }

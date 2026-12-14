@@ -1,5 +1,7 @@
 package com.maxrave.simpmusic.ui.navigation.graph
 
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -9,9 +11,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.core.tween
+import com.maxrave.simpmusic.ui.component.LocalPhonePlayer
+import com.maxrave.simpmusic.ui.navigation.destination.home.ProfileDestination
+import com.maxrave.simpmusic.ui.navigation.destination.home.AudioLabDestination
+import com.maxrave.simpmusic.ui.screen.home.PhoneProfile
+import com.maxrave.simpmusic.ui.screen.home.AudioLab
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
@@ -36,14 +48,23 @@ import com.maxrave.simpmusic.ui.screen.library.MixForYouScreen
 import com.maxrave.simpmusic.ui.screen.other.SearchScreen
 import com.maxrave.simpmusic.ui.screen.player.FullscreenPlayer
 
+internal val LocalDockHeight = compositionLocalOf { 0.dp }
+
 internal inline fun <reified T : Any> NavGraphBuilder.screen(
     crossinline content: @Composable (NavBackStackEntry) -> Unit,
 ) {
     composable<T> { entry ->
         if (getPlatform() == Platform.Android) {
             // Predictive back scales the destination. Its background must move with it.
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                content(entry)
+            if (LocalPhonePlayer.current != null) {
+                val scrollBehind = T::class == HomeDestination::class || T::class == SearchDestination::class ||
+                    T::class == LibraryDestination::class || T::class == ProfileDestination::class
+                val clearance = if (scrollBehind) 0.dp else LocalDockHeight.current
+                ForceDarkContent {
+                    Box(Modifier.fillMaxSize().background(Color.Black).padding(bottom = clearance)) { content(entry) }
+                }
+            } else {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content(entry) }
             }
         } else {
             content(entry)
@@ -63,23 +84,31 @@ fun AppNavigationGraph(
     showNowPlayingSheet: () -> Unit = {},
     onScrolling: (onTop: Boolean) -> Unit = {},
 ) {
+    val phone = LocalPhonePlayer.current != null
+    val pagePadding = if (phone) PaddingValues(top = innerPadding.calculateTopPadding()) else innerPadding
     NavHost(
         navController,
         startDestination = startDestination,
         enterTransition = {
-            fadeIn() + slideInHorizontally { -it }
+            if (phone) fadeIn(tween(230)) + scaleIn(tween(320), initialScale = 0.965f) else fadeIn() + slideInHorizontally { -it }
         },
         exitTransition = {
-            fadeOut() + slideOutHorizontally { it }
+            if (phone) fadeOut(tween(170)) + scaleOut(tween(260), targetScale = 0.96f) else fadeOut() + slideOutHorizontally { it }
         },
         popEnterTransition = {
-            fadeIn() + slideInHorizontally { -it }
+            if (phone) fadeIn(tween(210)) + scaleIn(tween(280), initialScale = 0.96f) else fadeIn() + slideInHorizontally { -it }
         },
         popExitTransition = {
-            fadeOut() + slideOutHorizontally { it }
+            if (phone) fadeOut(tween(190)) + slideOutHorizontally(tween(250)) { it / 6 } else fadeOut() + slideOutHorizontally { it }
         },
     ) {
         // Bottom bar destinations
+        screen<ProfileDestination> {
+            ForceDarkContent { PhoneProfile(navController) }
+        }
+        screen<AudioLabDestination> {
+            ForceDarkContent { AudioLab(navController) }
+        }
         screen<HomeDestination> {
             HomeScreen(
                 onScrolling = onScrolling,
@@ -101,7 +130,7 @@ fun AppNavigationGraph(
         // Only reachable as a tab while signed in to YouTube
         screen<MixForYouDestination> {
             MixForYouScreen(
-                innerPadding = innerPadding,
+                innerPadding = pagePadding,
                 navController = navController,
                 onScrolling = onScrolling,
             )
@@ -114,7 +143,7 @@ fun AppNavigationGraph(
             ForceDarkContent {
                 AnalyticsScreen(
                     navController = navController,
-                    innerPadding = innerPadding,
+                    innerPadding = pagePadding,
                 )
             }
         }
@@ -148,22 +177,22 @@ fun AppNavigationGraph(
         }
         // Home screen graph
         homeScreenGraph(
-            innerPadding = innerPadding,
+            innerPadding = pagePadding,
             navController = navController,
         )
         // Library screen graph
         libraryScreenGraph(
-            innerPadding = innerPadding,
+            innerPadding = pagePadding,
             navController = navController,
         )
         // List screen graph
         listScreenGraph(
-            innerPadding = innerPadding,
+            innerPadding = pagePadding,
             navController = navController,
         )
         // Login screen graph
         loginScreenGraph(
-            innerPadding = innerPadding,
+            innerPadding = pagePadding,
             navController = navController,
             hideBottomBar = hideNavBar,
             showBottomBar = {

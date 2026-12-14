@@ -175,7 +175,7 @@
     <string name="albums_inArtist">الألبومات</string>
     <string name="singles_inArtist">أحادية</string>
     <string name="fans_might_also_like_inArtist">قد يعجبك أيضًا</string>
-    <string name="crash_log">تعطل SimpMusic. نأسف لهذه المشكلة.\nأرسل سجل الأخطاء إلى المطور</string>
+    <string name="crash_log">تعطل Dino Music. نأسف لهذه المشكلة.\nأرسل سجل الأخطاء إلى المطور</string>
     <string name="crash">عطل</string>
     <string name="send">إرسال</string>
     <string name="mail_subject">الإبلاغ عن عطل</string>
@@ -236,7 +236,7 @@
     <string name="save">حفظ</string>
     <string name="crop_cover">قص الغلاف</string>
     <string name="saved">تم الحفظ</string>
-    <string name="sponsor_block_intro">SponsorBlock هو نظام جماهيري لتخطي الأجزاء المزعجة من مقاطع فيديو YouTube.\nللمزيد من المعلومات: https://sponsor.ajay.app/\n في SimpMusic، يتوفر SponsorBlock فقط عندما يكون الجهاز متصلاً بالإنترنت</string>
+    <string name="sponsor_block_intro">SponsorBlock هو نظام جماهيري لتخطي الأجزاء المزعجة من مقاطع فيديو YouTube.\nللمزيد من المعلومات: https://sponsor.ajay.app/\n في Dino Music، يتوفر SponsorBlock فقط عندما يكون الجهاز متصلاً بالإنترنت</string>
     <string name="skip_sponsor_part_of_video">تخطي جزء الراعي من الفيديو</string>
     <string name="customactivityoncrash_error_activity_error_occurred_explanation">حدث خطأ غير متوقع. نأسف للإزعاج.</string>
     <string name="customactivityoncrash_error_activity_restart_app">إعادة تشغيل التطبيق</string>
@@ -277,7 +277,7 @@
     <string name="saved_to_local_playlist">حفظ إلى قوائم التشغيل المحلية</string>
     <string name="if_you_want_to_unsync_this_playlist_please_go_to_local_playlist">إذا كنت ترغب في إلغاء مزامنة قائمة التشغيل هذه، يرجى الذهاب إلى قائمة التشغيل المحلية</string>
     <string name="log_in_to_get_YouTube_playlist">تسجيل الدخول للحصول على قائمة تشغيل YouTube</string>
-    <string name="sync_playlist_warning">SimpMusic سينشئ قائمة تشغيل YouTube Music تلقائيًّا. هل أنت متأكد؟</string>
+    <string name="sync_playlist_warning">Dino Music سينشئ قائمة تشغيل YouTube Music تلقائيًّا. هل أنت متأكد؟</string>
     <string name="syncing">المزامنة جارية</string>
     <string name="unsync_playlist_warning">"إلغاء مزامنة قائمة التشغيل هذه؟ لن تتم إزالة قائمة التشغيل هذه من YouTube Music "</string>
     <string name="unsyncing">إلغاء المزامنة</string>
@@ -293,7 +293,7 @@
     <string name="email">البريد الإلكتروني</string>
     <string name="password">كلمة المرور</string>
     <string name="please_enter_your_email_and_password">يرجى إدخال اسم المستخدم وكلمة المرور</string>
-    <string name="translation_language_message">أدخل كود اللغة (مثال: en) (من حرفين بالإنجليزية). إذا كنت تريد ضبط نفس اللغة مع لغة SimpMusic، فيرجى جعل مربع التحرير فارغًا.</string>
+    <string name="translation_language_message">أدخل كود اللغة (مثال: en) (من حرفين بالإنجليزية). إذا كنت تريد ضبط نفس اللغة مع لغة Dino Music، فيرجى جعل مربع التحرير فارغًا.</string>
     <string name="invalid_language_code">رمز اللغة غير صحيح</string>
     <string name="lyrics_provider_youtube">كلمات الأغاني المقدمة من YouTube</string>
     <string name="lyrics_provider_betterlyrics">الكلمات مقدمة من BetterLyrics</string>
@@ -397,7 +397,7 @@
     <string name="reverb_help_predelay_meaning">التأخير المسبق هو الصمت قبل بدء الارتداد. الفجوة الأطول تُبقي الصوت الجاف واضحًا وتُبعد الجدران.</string>
     <string name="reverb_help_damping_meaning">التخميد هو النقطة التي يبدأ عندها الذيل بفقدان الترددات العالية. ويزداد قتامة مع خفوته، كما يمتص الهواء والأسطح اللينة الترددات العالية.</string>
     <string name="reverb_help_mix">المزج هو حصة الصوت المعالَج: يحدد شريط التمرير مقدار ما تسمعه من الغرفة مقابل الإشارة الجافة، بالطريقة نفسها على Android وDesktop.</string>
-    <string name="sync_follow_to_youtube_description">متابعة فنان في SimpMusic تشترك أيضًا في قناته على حساب YouTube الخاص بك</string>
+    <string name="sync_follow_to_youtube_description">متابعة فنان في Dino Music تشترك أيضًا في قناته على حساب YouTube الخاص بك</string>
     <string name="sync_follow_failed">تعذّر تحديث اشتراكك في YouTube</string>
     <string name="subscribed_on_youtube">تم الاشتراك على YouTube</string>
     <string name="unsubscribed_on_youtube">تم إلغاء الاشتراك على YouTube</string>
@@ -418,7 +418,7 @@
     <string name="enable_spotify_lyrics">تمكين كلمات أغاني Spotify</string>
     <string name="spotify_lyrícs_info">المزيد من كلمات الأغاني بدون ترجمة</string>
     <string name="enable_canvas">تمكين Canvas</string>
-    <string name="canvas_info">إظهار Spotify Canvas في SimpMusic</string>
+    <string name="canvas_info">إظهار Spotify Canvas في Dino Music</string>
     <string name="enable_animated_artwork">غلاف متحرك</string>
     <string name="animated_artwork_info">تشغيل غلاف الألبوم المتحرك بدلًا من Canvas. لا يلزم حساب. تحتفظ الألبومات التي لا تملك غلافًا متحركًا بغلافها الثابت.</string>
     <string name="spotify_lyrics_provider">كلمات الأغاني المقدمة من Spotify</string>
@@ -499,7 +499,7 @@
     <string name="loading">جاري التحميل</string>
     <string name="updating">جاري التحديث</string>
     <string name="go_to_log_in_page">الذهاب إلى صفحة تسجيل الدخول</string>
-    <string name="log_in_warning">يتطلب YouTube Music الآن تسجيل الدخول لبث الموسيقى، وقد لا يعمل Piped Instance أحيانًا. يُفضَّل تسجيل الدخول إلى YouTube للحصول على تجربة أفضل مع SimpMusic.</string>
+    <string name="log_in_warning">يتطلب YouTube Music الآن تسجيل الدخول لبث الموسيقى، وقد لا يعمل Piped Instance أحيانًا. يُفضَّل تسجيل الدخول إلى YouTube للحصول على تجربة أفضل مع Dino Music.</string>
     <string name="spotify_canvas_cache">ذاكرة Spotify Canvas المؤقتة</string>
     <string name="clear_canvas_cache">مسح ذاكرة Canvas المؤقتة</string>
     <string name="listening_history">سجل الاستماع</string>
@@ -784,7 +784,7 @@
     <string name="downvote">تصويت سلبي</string>
     <string name="vote_submitted">شكرًا لتصويتك على هذه الكلمات!</string>
     <string name="vote_error">تعذّر الإرسال</string>
-    <string name="open_app">فتح SimpMusic</string>
+    <string name="open_app">فتح Dino Music</string>
     <string name="close_miniplayer">إغلاق المشغل المصغّر</string>
     <string name="open_miniplayer">فتح المشغل المصغّر</string>
     <string name="quit_app">إنهاء التطبيق</string>
@@ -882,13 +882,13 @@
     <string name="lt_room_code_incomplete">أدخل رمز الغرفة، %1$d حروف وأرقام</string>
     <string name="lt_show_qr">عرض رمز QR</string>
     <string name="lt_qr_title">امسح للانضمام</string>
-    <string name="lt_qr_desc">امسحه في SimpMusic، أو بتطبيق الكاميرا في هاتف مثبّت عليه SimpMusic. يجب أن يكون الجميع على الخادم نفسه.</string>
+    <string name="lt_qr_desc">امسحه في Dino Music، أو بتطبيق الكاميرا في هاتف مثبّت عليه Dino Music. يجب أن يكون الجميع على الخادم نفسه.</string>
     <string name="lt_scan_qr">مسح رمز QR</string>
     <string name="lt_scan_qr_image">قراءة رمز QR من صورة</string>
     <string name="lt_scan_hint">وجّه الكاميرا نحو رمز QR الخاص بالغرفة</string>
     <string name="lt_scan_not_a_room">رمز QR هذا ليس غرفة Listen Together</string>
     <string name="lt_scan_unreadable">لم يُعثر على رمز QR خاص بـ Listen Together في تلك الصورة</string>
-    <string name="lt_scan_camera_needed">يستخدم SimpMusic الكاميرا فقط لمسح رمز QR الخاص بالغرفة.</string>
+    <string name="lt_scan_camera_needed">يستخدم Dino Music الكاميرا فقط لمسح رمز QR الخاص بالغرفة.</string>
     <string name="lt_scan_camera_blocked">الوصول إلى الكاميرا معطّل لـ SimpMusic. فعّله في الإعدادات لمسح الرمز.</string>
     <string name="lt_already_in_room">غادر هذه الغرفة قبل الانضمام إلى أخرى</string>
     <string name="share_lyrics">مشاركة الكلمات</string>

@@ -170,7 +170,7 @@
     <string name="albums_inArtist">אלבומים</string>
     <string name="singles_inArtist">סינגלים</string>
     <string name="fans_might_also_like_inArtist">מעריצים עשויים לאהוב גם</string>
-    <string name="crash_log">SimpMusic התרסק. סליחה על הבעיה הזו.\nשלח יומן קריסה למפתח</string>
+    <string name="crash_log">Dino Music התרסק. סליחה על הבעיה הזו.\nשלח יומן קריסה למפתח</string>
     <string name="crash">קריסה</string>
     <string name="send">שלח</string>
     <string name="mail_subject">דווח על קריסה</string>
@@ -231,7 +231,7 @@
     <string name="save">שמור</string>
     <string name="crop_cover">חתוך תמונת קאבר</string>
     <string name="saved">נשמר</string>
-    <string name="sponsor_block_intro">SponsorBlock היא מערכת מיקור המונים לדילוג על חלקים מעצבנים בסרטוני יוטיוב.\nלמידע נוסף: https://sponsor.ajay.app/\n ב-SimpMusic, חסימת חסות זמין רק כאשר המכשיר מחובר לאינטרנט</string>
+    <string name="sponsor_block_intro">SponsorBlock היא מערכת מיקור המונים לדילוג על חלקים מעצבנים בסרטוני יוטיוב.\nלמידע נוסף: https://sponsor.ajay.app/\n ב-Dino Music, חסימת חסות זמין רק כאשר המכשיר מחובר לאינטרנט</string>
     <string name="skip_sponsor_part_of_video">דלג על חלק הפרסומות בסרטון</string>
     <string name="customactivityoncrash_error_activity_error_occurred_explanation">שגיאה לא צפויה התרחשה. מצטערים על אי הנוחות.</string>
     <string name="customactivityoncrash_error_activity_restart_app">הפעל מחדש את האפליקציה</string>
@@ -272,7 +272,7 @@
     <string name="saved_to_local_playlist">נשמר בפלייליסט המקומי</string>
     <string name="if_you_want_to_unsync_this_playlist_please_go_to_local_playlist">אם ברצונך לבטל את הסנכרון של פלייליסט זה, אנא עבור לפלייליסט מקומי</string>
     <string name="log_in_to_get_YouTube_playlist">התחבר כדי לקבל פלייליסט YouTube</string>
-    <string name="sync_playlist_warning">SimpMusic תיצור פלייליסט YouTube Music באופן אוטומטי. האם אתה בטוח?</string>
+    <string name="sync_playlist_warning">Dino Music תיצור פלייליסט YouTube Music באופן אוטומטי. האם אתה בטוח?</string>
     <string name="syncing">מסנכרן</string>
     <string name="unsync_playlist_warning">"לבטל את הסנכרון של הפלייליסט הזה? הפלייליסט הזה לא יוסר מ-YouTube Music"</string>
     <string name="unsyncing">מבטל סנכרון</string>
@@ -288,7 +288,7 @@
     <string name="email">דוא"ל</string>
     <string name="password">סיסמא</string>
     <string name="please_enter_your_email_and_password">נא להזין דוא״ל וסיסמא</string>
-    <string name="translation_language_message">הקלד קוד שפה (למשל: en) (2 אותיות). אם אתה רוצה להגדיר את אותה השפה כמו של SimpMusic, אנא הפוך את תיבת העריכה לריקה.</string>
+    <string name="translation_language_message">הקלד קוד שפה (למשל: en) (2 אותיות). אם אתה רוצה להגדיר את אותה השפה כמו של Dino Music, אנא הפוך את תיבת העריכה לריקה.</string>
     <string name="invalid_language_code">קוד שפה לא חוקי</string>
     <string name="lyrics_provider_youtube">מילים מסופקות על ידי YouTube</string>
     <string name="lyrics_provider_betterlyrics">מילים מסופקות על ידי BetterLyrics</string>
@@ -390,7 +390,7 @@ SimpMusic תמיד בחינם וללא פרסומות \n\nנבנה ב-❤️ מ�
     <string name="reverb_help_predelay_meaning">עיכוב מקדים הוא הדממה לפני שההדהוד מתחיל. פער ארוך יותר שומר על הצליל היבש צלול ודוחף את הקירות רחוק יותר.</string>
     <string name="reverb_help_damping_meaning">שיכוך הוא המקום שבו הזנב מתחיל לאבד צלילים גבוהים. הוא מתכהה עוד יותר כשהוא דועך, כפי שאוויר ומשטחים רכים סופגים צלילים גבוהים.</string>
     <string name="reverb_help_mix">מיקס הוא השיתוף הרטוב: המחוון קובע כמה מהחדר אתה שומע כנגד האות היבש, באופן זהה באנדרואיד ובמחשב שולחני.</string>
-    <string name="sync_follow_to_youtube_description">מעקב אחר אמן ב-SimpMusic גם נרשם לערוץ שלו בחשבון ה-YouTube שלך</string>
+    <string name="sync_follow_to_youtube_description">מעקב אחר אמן ב-Dino Music גם נרשם לערוץ שלו בחשבון ה-YouTube שלך</string>
     <string name="sync_follow_failed">לא ניתן היה לעדכן את מנוי ה-YouTube שלך</string>
     <string name="subscribed_on_youtube">נרשמת כמנוי ב-YouTube</string>
     <string name="unsubscribed_on_youtube">בוטלה ההרשמה כמנוי ב-YouTube</string>
@@ -411,7 +411,7 @@ SimpMusic תמיד בחינם וללא פרסומות \n\nנבנה ב-❤️ מ�
     <string name="enable_spotify_lyrics">הפעל מילים מ-Spotify</string>
     <string name="spotify_lyrícs_info">עוד מילים ללא תרגום</string>
     <string name="enable_canvas">הפעל קנבסים</string>
-    <string name="canvas_info">הצג קנבסים מ-Spotify ב-SimpMusic</string>
+    <string name="canvas_info">הצג קנבסים מ-Spotify ב-Dino Music</string>
     <string name="enable_animated_artwork">גרפיקה מונפשת</string>
     <string name="animated_artwork_info">הפעל את קאבר האלבום המונפש במקום קנבסים. אין צורך בחשבון. אלבומים ללא חשבון ישמרו על הקאבר הדומם.</string>
     <string name="spotify_lyrics_provider">מילים מסופקות על ידי Spotify</string>
@@ -492,7 +492,7 @@ SimpMusic תמיד בחינם וללא פרסומות \n\nנבנה ב-❤️ מ�
     <string name="loading">טוען</string>
     <string name="updating">מעדכן</string>
     <string name="go_to_log_in_page">עבור לדף ההתחברות</string>
-    <string name="log_in_warning">YouTube Music מחייב אותך כעת להתחבר כדי להזרים מוזיקה, לפעמים Piped Instance לא יעבוד גם כן. עליך להתחבר ל-YouTube כדי לקבל חווית SimpMusic טובה יותר.</string>
+    <string name="log_in_warning">YouTube Music מחייב אותך כעת להתחבר כדי להזרים מוזיקה, לפעמים Piped Instance לא יעבוד גם כן. עליך להתחבר ל-YouTube כדי לקבל חווית Dino Music טובה יותר.</string>
     <string name="spotify_canvas_cache">מטמון הקנבסים של Spotify</string>
     <string name="clear_canvas_cache">נקה את מטמון הקנבסים</string>
     <string name="listening_history">היסטוריית ההשמעה</string>
@@ -777,7 +777,7 @@ SimpMusic תמיד בחינם וללא פרסומות \n\nנבנה ב-❤️ מ�
     <string name="downvote">הצבעה שלילית</string>
     <string name="vote_submitted">תודה שהצבעת למילים האלו!</string>
     <string name="vote_error">השליחה נכשלה</string>
-    <string name="open_app">פתח את SimpMusic</string>
+    <string name="open_app">פתח את Dino Music</string>
     <string name="close_miniplayer">סגור את המיני-נגן</string>
     <string name="open_miniplayer">פתח את המיני-נגן</string>
     <string name="quit_app">סגור אפליקציה</string>
@@ -875,13 +875,13 @@ SimpMusic תמיד בחינם וללא פרסומות \n\nנבנה ב-❤️ מ�
     <string name="lt_room_code_incomplete">הזן את קוד החדר, %1$d אותיות ומספרים</string>
     <string name="lt_show_qr">הצג קוד QR</string>
     <string name="lt_qr_title">סרוק כדי להצטרף</string>
-    <string name="lt_qr_desc">סרוק אותו ב-SimpMusic, או באפליקציית המצלמה של טלפון שמותקן בו SimpMusic. כולם צריכים להיות באותו שרת.</string>
+    <string name="lt_qr_desc">סרוק אותו ב-Dino Music, או באפליקציית המצלמה של טלפון שמותקן בו Dino Music. כולם צריכים להיות באותו שרת.</string>
     <string name="lt_scan_qr">סרוק קוד QR</string>
     <string name="lt_scan_qr_image">קרא קוד QR מתמונה</string>
     <string name="lt_scan_hint">כוון את המצלמה לקוד ה-QR של החדר</string>
     <string name="lt_scan_not_a_room">קוד ה-QR הזה אינו חדר של האזן ביחד</string>
     <string name="lt_scan_unreadable">לא נמצא בתמונה קוד QR של האזן ביחד</string>
-    <string name="lt_scan_camera_needed">SimpMusic משתמש במצלמה רק כדי לסרוק את קוד ה-QR של החדר.</string>
+    <string name="lt_scan_camera_needed">Dino Music משתמש במצלמה רק כדי לסרוק את קוד ה-QR של החדר.</string>
     <string name="lt_scan_camera_blocked">הגישה למצלמה כבויה עבור SimpMusic. הפעל אותה בהגדרות כדי לסרוק את הקוד.</string>
     <string name="lt_already_in_room">צא מהחדר הזה לפני שתצטרף לחדר אחר</string>
     <string name="share_lyrics">שתף מילים</string>

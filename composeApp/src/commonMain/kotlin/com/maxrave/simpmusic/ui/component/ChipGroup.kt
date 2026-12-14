@@ -2,10 +2,14 @@ package com.maxrave.simpmusic.ui.component
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import com.maxrave.simpmusic.ui.theme.glassPress
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
@@ -53,6 +57,18 @@ fun Chip(
     compact: Boolean = false,
     onClick: () -> Unit,
 ) {
+    if (LocalPhonePlayer.current != null) {
+        val fill by animateColorAsState(if (isSelected) Color(0xFF3D3D42) else Color(0xFF232325))
+        Box(
+            Modifier.glassPress().clip(CircleShape).background(fill)
+                .selectable(isSelected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick)
+                .height(38.dp).padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text, color = if (isSelected) Color.White else Color.LightGray, fontSize = scaledSp(14), maxLines = 1)
+        }
+        return
+    }
     val glassOn = LocalLiquidGlassEnabled.current
     val glassBackdrop = backdrop?.takeIf { glassOn && !isSelected }
     ChipFrame(isAnimated = isAnimated && isSelected) {
@@ -229,12 +245,12 @@ private fun ChipBody(
             colors =
                 FilterChipDefaults.elevatedFilterChipColors(
                     containerColor = containerColor,
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedContainerColor = if (LocalPhonePlayer.current != null) Color(0xFF3D3D42) else MaterialTheme.colorScheme.primary,
                     labelColor = labelColor,
                     // `primary` is a pale #B2C5FF on the dark theme, so the label has to be its
                     // matching `on` token — a hand-picked white would read on one theme and
                     // vanish on the other.
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedLabelColor = if (LocalPhonePlayer.current != null) Color.White else MaterialTheme.colorScheme.onPrimary,
                 ),
             onClick = onClick,
             label = {

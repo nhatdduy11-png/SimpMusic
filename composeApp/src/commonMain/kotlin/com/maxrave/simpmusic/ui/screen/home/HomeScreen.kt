@@ -18,6 +18,12 @@ import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.ModalBottomSheet
+import com.maxrave.simpmusic.ui.navigation.destination.home.ProfileDestination
+import com.maxrave.simpmusic.ui.theme.smokedPanel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -89,6 +95,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -138,6 +145,8 @@ import com.maxrave.simpmusic.ui.component.BlogPromoDialog
 import com.maxrave.simpmusic.ui.component.CenterLoadingBox
 import com.maxrave.simpmusic.ui.component.Chip
 import com.maxrave.simpmusic.ui.component.CreateActions
+import com.maxrave.simpmusic.ui.component.LocalPhonePlayer
+import androidx.compose.foundation.layout.statusBarsPadding
 import com.maxrave.simpmusic.ui.component.DropdownButton
 import com.maxrave.simpmusic.ui.component.EndOfPage
 import com.maxrave.simpmusic.ui.component.ExpandableChip
@@ -210,6 +219,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.dino_mark
 import simpmusic.composeapp.generated.resources.all
 import simpmusic.composeapp.generated.resources.cancel
 import simpmusic.composeapp.generated.resources.chart
@@ -229,6 +239,8 @@ import simpmusic.composeapp.generated.resources.let_s_start_with_a_radio
 import simpmusic.composeapp.generated.resources.log_in_to_YouTube
 import simpmusic.composeapp.generated.resources.log_in_warning
 import simpmusic.composeapp.generated.resources.mood
+import simpmusic.composeapp.generated.resources.home
+import com.maxrave.simpmusic.ui.theme.glassPress
 import simpmusic.composeapp.generated.resources.notification
 import simpmusic.composeapp.generated.resources.party
 import simpmusic.composeapp.generated.resources.play_all
@@ -269,7 +281,7 @@ private val homeMoods =
         Res.string.focus to HOME_PARAMS_FOCUS,
     )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @ExperimentalFoundationApi
 @Composable
 fun HomeScreen(
@@ -284,6 +296,7 @@ fun HomeScreen(
     val scrollState = rememberLazyListState()
     val isScrollingUp by scrollState.isScrollingUp()
     val accountInfo by viewModel.accountInfo.collectAsStateWithLifecycle()
+    val phone = LocalPhonePlayer.current != null
     val homeData by viewModel.homeItemList.collectAsStateWithLifecycle()
     // Any shelf YouTube heads with the listener's own avatar over its title (Listen again is one of
     // several). Home's header already shows the avatar, so those shelves drop it and keep their name
@@ -744,7 +757,7 @@ fun HomeScreen(
         )
     }
 
-    Box {
+    Box(if (phone) Modifier.fillMaxSize().background(Color.Black) else Modifier) {
         PullToRefreshBox(
             modifier =
                 Modifier
@@ -791,11 +804,18 @@ fun HomeScreen(
                         state = scrollState,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        if (phone) {
+                            item(key = "featured-artists") {
+                                HomeSpotlight(homeShelves, navController, viewModel) {
+                                    if (scrollState.firstVisibleItemIndex == 0) scrollState.firstVisibleItemScrollOffset else Int.MAX_VALUE
+                                }
+                            }
+                        }
                         itemsIndexed(homeShelves, key = { _, item ->
                             item.hashCode().toString() + (mainHomeThumbnail ?: "nothumb")
                         }) { index, item ->
                             Box {
-                                if (index == 0) {
+                                if (index == 0 && !phone) {
                                     Box(
                                         modifier =
                                             Modifier
@@ -858,9 +878,9 @@ fun HomeScreen(
                                 Column(
                                     modifier =
                                         Modifier
-                                            .padding(horizontal = 15.dp),
+                                            .padding(horizontal = if (phone && item.isSongCardShelf()) 0.dp else 15.dp),
                                 ) {
-                                    if (index == 0) {
+                                    if (index == 0 && !phone) {
                                         // The header's own height plus 8dp, so the first section does not
                                         // sit right under the chips.
                                         Spacer(
@@ -868,6 +888,7 @@ fun HomeScreen(
                                                 with(LocalDensity.current) { topAppBarHeightPx.toDp() } + 8.dp,
                                             ),
                                         )
+                                        HomeSpotlight(homeShelves, navController, viewModel)
                                     }
                                     // Android drops the 8dp over each section's title: the list's own 8dp
                                     // spacing already separates it from the shelf above.
@@ -1058,7 +1079,79 @@ fun HomeScreen(
         // Spotify's header: the avatar, the chips and Create on one row, with no app bar. At the
         // top of the page it sits straight on the artwork glow; once the page scrolls under it, the blurred
         // bar fades in behind it.
-        AnimatedContent(
+        if (phone) {
+            val collapseAfter = with(LocalDensity.current) { (getScreenSizeInfo().hDP * 0.30f).dp.toPx() }
+            val collapsed by remember(scrollState, collapseAfter) {
+                derivedStateOf {
+                    scrollState.firstVisibleItemIndex > 0 || scrollState.firstVisibleItemScrollOffset > collapseAfter
+                }
+            }
+            val headerColor by animateColorAsState(
+                if (collapsed) Color.Black.copy(alpha = 0.94f) else Color.Transparent, tween(260),
+            )
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(headerColor)
+                    .statusBarsPadding().height(60.dp).padding(horizontal = 36.dp)
+                    .onGloballyPositioned { topAppBarHeightPx = it.size.height },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Box(Modifier.weight(1f).padding(end = 12.dp), contentAlignment = Alignment.CenterStart) {
+                    AnimatedContent(targetState = !collapsed && params == null, label = "home title",
+                        modifier = Modifier.glassPress().clickable { moodExpanded = true },
+                    ) { leading ->
+                        if (leading) {
+                            androidx.compose.foundation.Image(
+                                org.jetbrains.compose.resources.painterResource(Res.drawable.dino_mark),
+                                stringResource(Res.string.mood), Modifier.size(44.dp),
+                            )
+                        } else {
+                            val title = homeMoods.find { it.second == params }?.first ?: Res.string.home
+                            Text(stringResource(title), color = Color.White, style = typo().headlineLarge,
+                                fontSize = 32.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                AccountAvatar(
+                    signedIn = !accountInfo?.first.isNullOrBlank(),
+                    thumbnailUrl = accountInfo?.second,
+                    size = 36.dp,
+                    contentDescription = accountInfo?.first?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.guest),
+                    modifier = Modifier.glassPress().clickable { navController.navigate(ProfileDestination) },
+                )
+            }
+            if (moodExpanded) {
+                ModalBottomSheet(
+                    onDismissRequest = { moodExpanded = false },
+                    containerColor = Color.Transparent,
+                    dragHandle = null,
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(12.dp).smokedPanel(RoundedCornerShape(28.dp))
+                            .background(Color(0xBF161619)).verticalScroll(rememberScrollState()).padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Box(Modifier.align(Alignment.CenterHorizontally).width(34.dp).height(4.dp)
+                            .background(Color(0x55FFFFFF), CircleShape))
+                        Text(stringResource(Res.string.mood), style = typo().titleLarge, color = Color.White)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Chip(text = stringResource(Res.string.all), isSelected = params == null) {
+                                moodExpanded = false
+                                viewModel.setParams(null)
+                            }
+                            homeMoods.forEach { (label, value) ->
+                                Chip(text = stringResource(label), isSelected = params == value) {
+                                    moodExpanded = false
+                                    viewModel.setParams(value)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else AnimatedContent(
             targetState = atTop,
             transitionSpec = {
                 fadeIn(tween(300)).togetherWith(fadeOut(tween(300)))
@@ -1255,7 +1348,7 @@ private fun HomeAccountButton(
             signedIn = signedIn,
             thumbnailUrl = thumbnailUrl,
             // The Create pill's height, as Apple sizes an avatar like the glass buttons beside it.
-            size = 44.dp,
+            size = if (LocalPhonePlayer.current != null) 36.dp else 44.dp,
             contentDescription = displayName,
             modifier = Modifier.clickable { menuOpen = true },
         )

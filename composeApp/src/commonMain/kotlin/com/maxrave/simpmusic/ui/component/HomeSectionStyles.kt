@@ -10,6 +10,15 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import com.maxrave.simpmusic.ui.theme.glassPress
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,6 +89,49 @@ fun HomeDiscoverSection(
             song = track.toSongEntity(),
             navController = navController,
         )
+    }
+    if (LocalPhonePlayer.current != null) {
+        val list = rememberLazyListState()
+        val fling = rememberSnapFlingBehavior(list)
+        Column {
+            Box(Modifier.padding(horizontal = 36.dp)) {
+                HomeSectionHeader(data = data, navController = navController, onPlayAll = { homeViewModel.playAll(data) })
+            }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val edge = 36.dp.coerceAtMost(maxWidth * 0.09f)
+                val coverSize = (maxWidth * 0.37f).coerceIn(104.dp, 180.dp)
+                LazyRow(
+                    state = list,
+                    flingBehavior = fling,
+                    contentPadding = PaddingValues(start = edge, end = edge, top = 10.dp, bottom = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    items(songs) { song ->
+                        Column(
+                            Modifier.width(coverSize).glassPress().clip(RoundedCornerShape(18.dp))
+                                .combinedClickable(
+                                    onClick = { song.playRadio(homeViewModel) },
+                                    onLongClick = { sheetTrack = song.toTrack() },
+                                ),
+                        ) {
+                            AsyncImage(
+                                model = song.thumbnails.lastOrNull()?.url,
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxWidth().height(coverSize).clip(RoundedCornerShape(21.dp)),
+                                placeholder = rememberHolderPainter(),
+                                error = rememberHolderPainter(),
+                                contentScale = ContentScale.Crop,
+                            )
+                            Text(song.title, Modifier.padding(top = 7.dp), style = typo().titleSmall,
+                                color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(song.artists.toListName().connectArtists(), style = typo().bodySmall, color = Color.LightGray,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        }
+        return
     }
     val state = rememberCarouselState { songs.size }
     // The carousel's own default, named so a mouse drag released on Desktop advances the same one card.

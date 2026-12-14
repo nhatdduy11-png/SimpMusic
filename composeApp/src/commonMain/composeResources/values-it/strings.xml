@@ -167,7 +167,7 @@
     <string name="albums_inArtist">Album</string>
     <string name="singles_inArtist">Singoli</string>
     <string name="fans_might_also_like_inArtist">Ai fan potrebbe anche piacere</string>
-    <string name="crash_log">SimpMusic ha subito un arresto anomalo. Ci scusiamo per questo problema.\nInvia il log del suo arresto allo sviluppatore</string>
+    <string name="crash_log">Dino Music ha subito un arresto anomalo. Ci scusiamo per questo problema.\nInvia il log del suo arresto allo sviluppatore</string>
     <string name="crash">Arresto anomalo</string>
     <string name="send">Invia</string>
     <string name="mail_subject">Segnala arresto</string>
@@ -228,7 +228,7 @@
     <string name="save">Salva</string>
     <string name="crop_cover">Ritaglia cover</string>
     <string name="saved">Salvato</string>
-    <string name="sponsor_block_intro">SponsorBlock è un sistema basato sul contributo collettivo per saltare parti fastidiose dei video di YouTube.\nUlteriori informazioni: https://sponsor.ajay.app/\nIn SimpMusic, SponsorBlock è disponibile solo quando il dispositivo è connesso a Internet</string>
+    <string name="sponsor_block_intro">SponsorBlock è un sistema basato sul contributo collettivo per saltare parti fastidiose dei video di YouTube.\nUlteriori informazioni: https://sponsor.ajay.app/\nIn Dino Music, SponsorBlock è disponibile solo quando il dispositivo è connesso a Internet</string>
     <string name="skip_sponsor_part_of_video">Salta la parte dello sponsor del video</string>
     <string name="customactivityoncrash_error_activity_error_occurred_explanation">Si è verificato un errore imprevisto. Ci dispiace per l'inconvenienza.</string>
     <string name="customactivityoncrash_error_activity_restart_app">Riavvia l'applicazione</string>
@@ -269,7 +269,7 @@
     <string name="saved_to_local_playlist">Salvato nella playlist locale</string>
     <string name="if_you_want_to_unsync_this_playlist_please_go_to_local_playlist">se desideri annullare la sincronizzazione di questa playlist, vai alla playlist locale</string>
     <string name="log_in_to_get_YouTube_playlist">Accedi per ottenere la playlist di YouTube</string>
-    <string name="sync_playlist_warning">SimpMusic creerà automaticamente una playlist musicale di YouTube. Sei sicuro?</string>
+    <string name="sync_playlist_warning">Dino Music creerà automaticamente una playlist musicale di YouTube. Sei sicuro?</string>
     <string name="syncing">Sincronizzazione</string>
     <string name="unsync_playlist_warning">"Vuoi sincronizzare questa playlist? Questa playlist non verrà rimossa da YouTube Music"</string>
     <string name="unsyncing">Desincronizzazione</string>
@@ -285,7 +285,7 @@
     <string name="email">Posta elettronica</string>
     <string name="password">Password</string>
     <string name="please_enter_your_email_and_password">Per favore inserisci le tue credenziali</string>
-    <string name="translation_language_message">Digitare il codice della lingua (Es: it) (2 lettere). Se vuoi impostare lo stesso con la lingua di SimpMusic, lascia vuota la casella di modifica.</string>
+    <string name="translation_language_message">Digitare il codice della lingua (Es: it) (2 lettere). Se vuoi impostare lo stesso con la lingua di Dino Music, lascia vuota la casella di modifica.</string>
     <string name="invalid_language_code">Codice lingua non valido</string>
     <string name="lyrics_provider_youtube">Testi forniti da YouTube</string>
     <string name="lyrics_provider_betterlyrics">Testi forniti da BetterLyrics</string>
@@ -385,7 +385,7 @@
     <string name="reverb_help_predelay_meaning">Il preritardo è il silenzio prima dell'inizio del riverbero. Una distanza più lunga mantiene il suono asciutto chiaro e spinge le pareti più lontane.</string>
     <string name="reverb_help_damping_meaning">Lo smorzamento corrisponde al momento in cui la coda inizia a perdere le frequenze acute. Il suono si fa ancora più cupo man mano che si spegne, rispecchiando il modo in cui l'aria e le superfici morbide assorbono le frequenze acute.</string>
     <string name="reverb_help_mix">L'impostazione «Mix» corrisponde alla quota di segnale elaborato (wet): il cursore determina la proporzione di riverbero udibile rispetto al segnale non elaborato (dry), in modo identico sia su Android che su PC.</string>
-    <string name="sync_follow_to_youtube_description">Seguire un artista su SimpMusic ti iscrive anche al suo canale sul tuo account YouTube</string>
+    <string name="sync_follow_to_youtube_description">Seguire un artista su Dino Music ti iscrive anche al suo canale sul tuo account YouTube</string>
     <string name="sync_follow_failed">Impossibile aggiornare la tua iscrizione su YouTube</string>
     <string name="subscribed_on_youtube">Iscritto su YouTube</string>
     <string name="unsubscribed_on_youtube">Disiscritto da YouTube</string>
@@ -406,7 +406,7 @@
     <string name="enable_spotify_lyrics">Abilita testi da Spotify</string>
     <string name="spotify_lyrícs_info">Più testi senza traduzione</string>
     <string name="enable_canvas">Abilita Canvas</string>
-    <string name="canvas_info">Mostra i Canvas di Spotify in SimpMusic</string>
+    <string name="canvas_info">Mostra i Canvas di Spotify in Dino Music</string>
     <string name="enable_animated_artwork">Grafica animata</string>
     <string name="animated_artwork_info">Riproduci la copertina animata dell'album invece di un Canva. Nessun account necessario. Gli album senza una di essa mantengono la copertina fissa.</string>
     <string name="spotify_lyrics_provider">Testi forniti da Spotify</string>
@@ -487,7 +487,7 @@
     <string name="loading">Caricamento</string>
     <string name="updating">Aggiornando</string>
     <string name="go_to_log_in_page">Vai alla pagina di accesso</string>
-    <string name="log_in_warning">YouTube Music ora richiede di accedere per riprodurre musica, quindi l'istanza Piped potrebbe occasionalmente non funzionare. Si consiglia di accedere a YouTube per ottenere un'esperienza migliore con SimpMusic.</string>
+    <string name="log_in_warning">YouTube Music ora richiede di accedere per riprodurre musica, quindi l'istanza Piped potrebbe occasionalmente non funzionare. Si consiglia di accedere a YouTube per ottenere un'esperienza migliore con Dino Music.</string>
     <string name="spotify_canvas_cache">Cache di Spotify Canvas</string>
     <string name="clear_canvas_cache">Pulisci la cache di Spotify Canvas</string>
     <string name="listening_history">Cronologia d'ascolto</string>
@@ -772,7 +772,7 @@
     <string name="downvote">Vota negativamente</string>
     <string name="vote_submitted">Grazie per aver votato questo testo!</string>
     <string name="vote_error">Invio non riuscito</string>
-    <string name="open_app">Apri SimpMusic</string>
+    <string name="open_app">Apri Dino Music</string>
     <string name="close_miniplayer">Chiudi il mini-lettore</string>
     <string name="open_miniplayer">Apri il mini-lettore</string>
     <string name="quit_app">Esci dall'applicazione</string>
@@ -870,13 +870,13 @@
     <string name="lt_room_code_incomplete">Inserisci il codice della stanza, %1$d lettere e numeri</string>
     <string name="lt_show_qr">Mostrare il codice QR</string>
     <string name="lt_qr_title">Scansiona per entrare</string>
-    <string name="lt_qr_desc">Scansiona in SimpMusic, o con app fotocamera di un telefono se SimpMusic è installato lì. Tutti devono essere sullo stesso server.</string>
+    <string name="lt_qr_desc">Scansiona in Dino Music, o con app fotocamera di un telefono se Dino Music è installato lì. Tutti devono essere sullo stesso server.</string>
     <string name="lt_scan_qr">Scansiona il codice QR</string>
     <string name="lt_scan_qr_image">Leggi il codice QR da un'immagine</string>
     <string name="lt_scan_hint">Posiziona la fotocamera sul codice QR della stanza</string>
     <string name="lt_scan_not_a_room">Quel codice QR non è una stanza "Ascolta in compagnia"</string>
     <string name="lt_scan_unreadable">Nessun codice QR "Ascolta in compagnia" trovato in quell'immagine</string>
-    <string name="lt_scan_camera_needed">SimpMusic utilizza la fotocamera solo per scansionare il codice QR della stanza.</string>
+    <string name="lt_scan_camera_needed">Dino Music utilizza la fotocamera solo per scansionare il codice QR della stanza.</string>
     <string name="lt_scan_camera_blocked">L'accesso alla fotocamera è disattivato per SimpMusic. Attivalo in Impostazioni per scansionare il codice.</string>
     <string name="lt_already_in_room">Lascia questa stanza prima di unirti ad un'altra</string>
     <string name="share_lyrics">Condividi testo</string>

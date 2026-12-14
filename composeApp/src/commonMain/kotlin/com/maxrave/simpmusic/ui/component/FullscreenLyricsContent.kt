@@ -2,8 +2,14 @@ package com.maxrave.simpmusic.ui.component
 
 import androidx.compose.animation.Animatable
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import com.maxrave.simpmusic.ui.screen.player.content.PhoneTransportRow
+import com.maxrave.simpmusic.ui.screen.player.content.SeekLine
+import com.maxrave.simpmusic.ui.icon.KeyboardArrowDown
+import simpmusic.composeapp.generated.resources.phone_collapse
+import simpmusic.composeapp.generated.resources.queue
+import simpmusic.composeapp.generated.resources.phone_track_info
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -62,9 +68,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -122,6 +135,7 @@ import com.maxrave.simpmusic.ui.screen.player.content.applemusic.rememberAppleMu
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
 import com.maxrave.simpmusic.ui.theme.seed
+import com.maxrave.simpmusic.ui.theme.smokedPanel
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.NowPlayingScreenData
 import com.maxrave.simpmusic.viewModel.SharedViewModel
@@ -173,9 +187,8 @@ fun FullscreenLyricsContent(
     // The Apple Music renderer applies its own gutter inside LyricsView — it has to, because the
     // blur needs margin of its own to spill into and a caller-side gutter leaves it sliced flat at
     // the edge. This sheet's own 50dp then stacked on top of it, insetting the text by 70dp.
-    val fullscreenLyricsStyle by sharedViewModel
-        .getLyricsStyle()
-        .collectAsStateWithLifecycle(DataStoreManager.LYRICS_STYLE_CLASSIC)
+    val phone = LocalPhonePlayer.current != null
+    val fullscreenLyricsStyle = currentLyricStyle()
     val fullscreenAppleLyrics =
         fullscreenLyricsStyle == DataStoreManager.LYRICS_STYLE_APPLE_MUSIC && isLyricsBlurSupported()
     val screenDataState by sharedViewModel.nowPlayingScreenData.collectAsStateWithLifecycle()
@@ -208,7 +221,7 @@ fun FullscreenLyricsContent(
     // Reset auto-hide timer when controls are shown
     LaunchedEffect(key1 = showControlButtons) {
         if (showControlButtons) {
-            delay(4000) // Hide after 4 seconds
+            delay(if (phone) 3500L else 4000L)
             showControlButtons = false
         }
     }
@@ -294,38 +307,35 @@ fun FullscreenLyricsContent(
             }
         } else {
             // Crossfade: RGB rainbow color cycling when transitioning between tracks
-            val infiniteTransition = rememberInfiniteTransition(label = "crossfadeRainbow")
-            val rainbowHue by infiniteTransition.animateFloat(
-                initialValue = 0f,
-                targetValue = 360f,
-                animationSpec =
-                    infiniteRepeatable(
-                        animation = tween(1000, easing = LinearEasing),
-                        repeatMode = RepeatMode.Restart,
-                    ),
-                label = "rainbowHue",
-            )
-            val rainbowColor = hsvToColor(rainbowHue, 1f, 1f)
-            val sliderTrackColor by animateColorAsState(
-                targetValue = if (timelineState.isCrossfading) rainbowColor else Color.White,
-                animationSpec = tween(300),
-                label = "sliderCrossfadeColor",
-            )
+            val sliderTrackColor = if (timelineState.isCrossfading && !phone) {
+                val infiniteTransition = rememberInfiniteTransition(label = "crossfadeRainbow")
+                val rainbowHue by infiniteTransition.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 360f,
+                    animationSpec =
+                        infiniteRepeatable(
+                            animation = tween(1000, easing = LinearEasing),
+                            repeatMode = RepeatMode.Restart,
+                        ),
+                    label = "rainbowHue",
+                )
+                hsvToColor(rainbowHue, 1f, 1f)
+            } else Color.White
             Box(modifier = Modifier.fillMaxSize()) {
-                // Animated gradient background, or the artwork one when that setting is on. The glass
-                // source whenever glass is on: the Desktop chrome draws from it, and so does the lyrics
-                // timing button on both platforms.
                 val backgroundModifier = if (LocalLiquidGlassEnabled.current) Modifier.layerBackdrop(backdrop) else Modifier
-                if (animatedBackground) {
-                    LyricsFlowBackground(
-                        artwork = screenDataState.bitmap,
-                        videoId = state.videoId,
-                        positionMs = timelineState.current,
-                        playing = controllerState.isPlaying,
-                        modifier = backgroundModifier,
-                    )
-                } else {
-                    AnimatedLyricsGradientBackground(color = color, modifier = backgroundModifier)
+                Box(backgroundModifier.fillMaxSize()) {
+                    if (animatedBackground) {
+                        LyricsFlowBackground(
+                            artwork = screenDataState.bitmap,
+                            videoId = state.videoId,
+                            positionMs = timelineState.current,
+                            playing = controllerState.isPlaying,
+                            dim = 0f,
+                        )
+                        Box(Modifier.matchParentSize().background(PlayerScrim))
+                    } else {
+                        LyricsArtworkBackground(screenDataState.bitmap, color)
+                    }
                 }
 
                 // ── Foreground content column ─────────────────────────────────────
@@ -357,11 +367,20 @@ fun FullscreenLyricsContent(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 36.dp, vertical = 12.dp),
+                                .padding(horizontal = if (phone) 8.dp else 36.dp, vertical = if (phone) 6.dp else 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        if (phone) {
+                            IconButton(onClick = onDismiss) {
+                                Icon(SimpIcons.KeyboardArrowDown, stringResource(Res.string.phone_collapse), tint = Color.White)
+                            }
+                        }
                         // Song Poster (Small, Top Left)
-                        AsyncImage(
+                        if (phone && !showControlButtons) {
+                            PhonePlayButton(controllerState.isPlaying, mini = true) {
+                                actions.onUIEvent(UIEvent.PlayPause)
+                            }
+                        } else AsyncImage(
                             model =
                                 ImageRequest
                                     .Builder(LocalPlatformContext.current)
@@ -489,6 +508,11 @@ fun FullscreenLyricsContent(
                             Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
+                                .padding(horizontal = if (phone) 0.dp else 12.dp, vertical = 6.dp)
+                                .then(
+                                    if (phone) Modifier.lyricsViewportFade()
+                                    else Modifier.smokedPanel(),
+                                )
                                 // Same TOTAL gutter either way, just split differently. The Apple
                                 // renderer applies AppleMusicLyricPaddingX itself so its blur has
                                 // margin to spill into, so the sheet contributes the remainder — the
@@ -497,10 +521,10 @@ fun FullscreenLyricsContent(
                                 // lyrics sitting further out than everything else on the page.
                                 .padding(
                                     horizontal =
-                                        if (fullscreenAppleLyrics) {
-                                            FULLSCREEN_LYRICS_GUTTER - AppleMusicLyricPaddingX
+                                        if (phone) 0.dp else if (fullscreenAppleLyrics) {
+                                            FULLSCREEN_LYRICS_GUTTER - 12.dp - AppleMusicLyricPaddingX
                                         } else {
-                                            FULLSCREEN_LYRICS_GUTTER
+                                            FULLSCREEN_LYRICS_GUTTER - 12.dp
                                         },
                                 ),
                     ) {
@@ -512,15 +536,40 @@ fun FullscreenLyricsContent(
                         )
                     }
 
-                    // Progress Bar and Time - Always visible
-                    LeftToRight {
-                        Column {
+                    if (phone) {
+                        LeftToRight {
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
+                                SeekLine(state, actions)
+                                AnimatedVisibility(showControlButtons) {
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        IconButton(onClick = { showInfoBottomSheet = true }) {
+                                            Icon(SimpIcons.Info, stringResource(Res.string.phone_track_info), tint = Color.White)
+                                        }
+                                        Box(Modifier.weight(1f)) { PhoneTransportRow(state, actions) }
+                                        IconButton(onClick = { showQueueBottomSheet = true }) {
+                                            Icon(SimpIcons.QueueMusic, stringResource(Res.string.queue), tint = Color.White)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else LeftToRight {
+                        Column(
+                            Modifier
+                                .padding(horizontal = 12.dp, vertical = 4.dp)
+                                .smokedPanel()
+                                .padding(bottom = 8.dp),
+                        ) {
                             // Real Slider
                             Box(
                                 Modifier
                                     .padding(
                                         top = 15.dp,
-                                    ).padding(horizontal = 40.dp),
+                                    ).padding(horizontal = 28.dp),
                             ) {
                                 Box(
                                     modifier =
@@ -637,7 +686,7 @@ fun FullscreenLyricsContent(
                                     Row(
                                         Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 40.dp),
+                                            .padding(horizontal = 28.dp),
                                     ) {
                                         Text(
                                             text = if (timelineState.isLive) "" else formatDuration(timelineState.current),
@@ -707,7 +756,7 @@ fun FullscreenLyricsContent(
                                                 Modifier
                                                     .height(32.dp)
                                                     .fillMaxWidth()
-                                                    .padding(horizontal = 40.dp),
+                                                    .padding(horizontal = 28.dp),
                                         ) {
                                             IconButton(
                                                 modifier =
@@ -758,7 +807,7 @@ fun FullscreenLyricsContent(
                     }
 
                     // When control buttons are hidden, add spacer to maintain proper spacing
-                    if (!showControlButtons) {
+                    if (!phone && !showControlButtons) {
                         Spacer(modifier = Modifier.height(20.dp))
                     }
                 }
@@ -864,9 +913,11 @@ private fun FullscreenLyricsLandscape(
                     videoId = state.videoId,
                     positionMs = state.timelineState.current,
                     playing = state.controllerState.isPlaying,
+                    dim = 0f,
                 )
+                Box(Modifier.matchParentSize().background(PlayerScrim))
             } else {
-                AnimatedLyricsGradientBackground(color = color)
+                LyricsArtworkBackground(state.screenData.bitmap, color)
             }
         }
         Row(
@@ -899,6 +950,8 @@ private fun FullscreenLyricsLandscape(
                                 // Every style row carries its own 20dp side gutters, so a column
                                 // 40dp wider than the artwork lines the rows up with its edges.
                                 .width(artworkSize + 40.dp)
+                                .smokedPanel()
+                                .padding(vertical = 12.dp)
                                 // A short landscape window — a phone on its side — cannot fit the
                                 // artwork, the row and the transport at once. Scrolling keeps every
                                 // control full size where the column would otherwise squash the last.
@@ -992,7 +1045,9 @@ private fun FullscreenLyricsLandscape(
                     Modifier
                         .weight(0.55f)
                         .fillMaxHeight()
-                        .padding(end = 32.dp),
+                        .padding(start = 8.dp, end = 20.dp)
+                        .smokedPanel()
+                        .padding(horizontal = 12.dp),
             ) {
                 FullscreenLyricsList(
                     lyricsData = state.screenData.lyricsData,
@@ -1222,6 +1277,51 @@ private fun FullscreenLyricsList(
                 )
             }
         }
+    }
+}
+
+// Mochy LyricsScreen fades the edges of the scrolling viewport while keeping the controls sharp.
+internal fun Modifier.lyricsViewportFade(): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
+        val mask = Brush.verticalGradient(0f to Color.Transparent, 0.10f to Color.Black,
+            0.68f to Color.Black, 1f to Color.Transparent)
+        onDrawWithContent {
+            drawContent()
+            drawRect(mask, blendMode = BlendMode.DstIn)
+        }
+    }
+
+@Composable
+private fun LyricsArtworkBackground(artwork: ImageBitmap?, color: Color) {
+    if (artwork != null && isLyricsBlurSupported() && LocalPhonePlayer.current != null) {
+        val radius = playerBlurRadius().dp
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            com.maxrave.simpmusic.expect.ui.CoverFeather(
+                modifier = Modifier.matchParentSize(),
+                radius = radius,
+                progressive = progressiveArtworkBlur(),
+                highQuality = highQualityArtworkBlur(),
+                bothEdges = true,
+            ) {
+                androidx.compose.foundation.Image(
+                    bitmap = artwork,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize().then(
+                        if (radius.value > 0f) Modifier.blur(radius * 0.75f, BlurredEdgeTreatment.Rectangle) else Modifier,
+                    ),
+                    contentScale = ContentScale.Crop,
+                )
+            }
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                0f to Color(0x9E000000), 0.3f to Color(0xB8000000),
+                0.7f to Color(0xD9000000), 1f to Color.Black,
+            )))
+        }
+    } else if (artwork != null && isLyricsBlurSupported()) {
+        PlayerArtworkBackdrop(artwork, color)
+    } else {
+        AnimatedLyricsGradientBackground(color)
+        Box(Modifier.fillMaxSize().background(PlayerScrim))
     }
 }
 

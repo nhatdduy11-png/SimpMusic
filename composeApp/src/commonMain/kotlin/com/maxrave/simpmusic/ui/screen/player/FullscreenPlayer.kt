@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -89,6 +90,7 @@ import com.maxrave.simpmusic.ui.icon.SkipPrevious
 import com.maxrave.simpmusic.ui.icon.Subtitles
 import com.maxrave.simpmusic.ui.icon.SubtitlesOff
 import com.maxrave.simpmusic.ui.theme.overlay
+import com.maxrave.simpmusic.ui.theme.smokedPanel
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import com.maxrave.simpmusic.viewModel.UIEvent
@@ -381,7 +383,11 @@ fun FullscreenPlayer(
                             Row(
                                 Modifier
                                     .align(Alignment.Center)
-                                    .fillMaxWidth(0.3f),
+                                    .padding(horizontal = 12.dp)
+                                    .widthIn(max = 352.dp)
+                                    .fillMaxWidth()
+                                    .smokedPanel(CircleShape)
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -533,8 +539,9 @@ fun FullscreenPlayer(
                                     Modifier
                                         .align(Alignment.BottomCenter)
                                         .fillMaxWidth()
-                                        .fillMaxHeight(0.3f)
-                                        .padding(horizontal = 40.dp),
+                                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                                        .smokedPanel()
+                                        .padding(horizontal = 20.dp),
                                 verticalArrangement = Arrangement.Bottom,
                             ) {
                                 Box(

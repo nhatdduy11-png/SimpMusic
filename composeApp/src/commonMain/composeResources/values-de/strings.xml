@@ -269,7 +269,7 @@
     <string name="saved_to_local_playlist">In lokaler Playlist gespeichert</string>
     <string name="if_you_want_to_unsync_this_playlist_please_go_to_local_playlist">Wenn du die Synchronisierung dieser Playlist aufheben möchtest, gehe bitte zur lokalen Playlist</string>
     <string name="log_in_to_get_YouTube_playlist">Melde dich an, um die YouTube-Playlist zu erhalten</string>
-    <string name="sync_playlist_warning">SimpMusic erstellt automatisch eine YouTube Music-Playlist. Bist du dir sicher?</string>
+    <string name="sync_playlist_warning">Dino Music erstellt automatisch eine YouTube Music-Playlist. Bist du dir sicher?</string>
     <string name="syncing">Synchronisierung</string>
     <string name="unsync_playlist_warning">"Synchronisierung dieser Playlist aufheben? Diese Playlist wird nicht aus YouTube Music entfernt"</string>
     <string name="unsyncing">Synchronisierung wird aufgehoben</string>
@@ -285,7 +285,7 @@
     <string name="email">E-Mail</string>
     <string name="password">Passwort</string>
     <string name="please_enter_your_email_and_password">Bitte gebe deine E-Mail-Adresse und dein Passwort ein</string>
-    <string name="translation_language_message">Gebe den Sprachcode ein (z. B. de) (2 Buchstaben). Wenn du die Sprache SimpMusic nutzen möchtest, lasse dieses Feld leer.</string>
+    <string name="translation_language_message">Gebe den Sprachcode ein (z. B. de) (2 Buchstaben). Wenn du die Sprache Dino Music nutzen möchtest, lasse dieses Feld leer.</string>
     <string name="invalid_language_code">Ungültiger Sprachcode</string>
     <string name="lyrics_provider_youtube">Songtexte von YouTube</string>
     <string name="lyrics_provider_betterlyrics">Liedtexte zur Verfügung gestellt von BetterLyrics</string>
@@ -385,7 +385,7 @@
     <string name="reverb_help_predelay_meaning">Die Vorverzögerung ist die Stille, bevor der Hall einsetzt. Eine längere Pause sorgt dafür, dass der trockene Klang klar bleibt und die Wände weiter in den Hintergrund rücken.</string>
     <string name="reverb_help_damping_meaning">Bei der Dämpfung beginnt der Ausklang, an Höhen zu verlieren. Er wird im Verlauf des Ausklingens noch dunkler, so wie Luft und weiche Oberflächen hohe Frequenzen absorbieren.</string>
     <string name="reverb_help_mix">„Mix“ bezeichnet den Anteil des „Wet“-Signals: Mit dem Schieberegler lässt sich einstellen, wie stark der Raumklang im Verhältnis zum „Dry“-Signal zu hören ist – dies funktioniert auf Android-Geräten und am Desktop identisch.</string>
-    <string name="sync_follow_to_youtube_description">Das Abonnieren eines Künstler in SimpMusic abonniert auch seinen Kanal auf Ihrem YouTube/YTM-Konto</string>
+    <string name="sync_follow_to_youtube_description">Das Abonnieren eines Künstler in Dino Music abonniert auch seinen Kanal auf Ihrem YouTube/YTM-Konto</string>
     <string name="sync_follow_failed">YouTube-Abonnement konnte nicht aktualisiert werden</string>
     <string name="subscribed_on_youtube">Auf YouTube/YTM abonniert </string>
     <string name="unsubscribed_on_youtube">Auf YouTube/YTM deabonniert </string>
@@ -406,7 +406,7 @@
     <string name="enable_spotify_lyrics">Spotify Songtexte nutzen</string>
     <string name="spotify_lyrícs_info">Mehr Lyrics ohne Übersetzung</string>
     <string name="enable_canvas">Canvas nutzen</string>
-    <string name="canvas_info">Zeige Spotify Canvas in SimpMusic</string>
+    <string name="canvas_info">Zeige Spotify Canvas in Dino Music</string>
     <string name="enable_animated_artwork">Animiertes Cover</string>
     <string name="animated_artwork_info">Spiele das animierte Cover des Albums anstelle eines Canvas ab. Es ist kein Konto erforderlich. Bei Alben ohne animiertes Cover wird weiterhin das Standbild angezeigt.</string>
     <string name="spotify_lyrics_provider">Songtexte bereitgestellt von Spotify</string>
@@ -487,7 +487,7 @@
     <string name="loading">Wird geladen</string>
     <string name="updating">Wird aktualisiert</string>
     <string name="go_to_log_in_page">Zur Anmeldeseite</string>
-    <string name="log_in_warning">YouTube Music erfordert jetzt das Einloggen um Musik zu streamen, Piped Instance kann manchmal nicht funktionieren. Du solltest dich bei YouTube anmelden, um ein besseres Erlebnis mit SimpMusic zu bekommen.</string>
+    <string name="log_in_warning">YouTube Music erfordert jetzt das Einloggen um Musik zu streamen, Piped Instance kann manchmal nicht funktionieren. Du solltest dich bei YouTube anmelden, um ein besseres Erlebnis mit Dino Music zu bekommen.</string>
     <string name="spotify_canvas_cache">Canvas-Cache</string>
     <string name="clear_canvas_cache">Leere Canvas-Cache</string>
     <string name="listening_history">Hörverlauf</string>
@@ -772,7 +772,7 @@
     <string name="downvote">Negativ bewerten</string>
     <string name="vote_submitted">Danke für die Abstimmung über diesen Songtext!</string>
     <string name="vote_error">Fehler beim Senden</string>
-    <string name="open_app">SimpMusic öffnen</string>
+    <string name="open_app">Dino Music öffnen</string>
     <string name="close_miniplayer">Mini-Player schließen</string>
     <string name="open_miniplayer">Mini-Player öffnen</string>
     <string name="quit_app">App beenden</string>
@@ -870,13 +870,13 @@
     <string name="lt_room_code_incomplete">Gib den Raumcode ein, %1$d Buchstaben und Ziffern</string>
     <string name="lt_show_qr">QR-Code anzeigen</string>
     <string name="lt_qr_title">Zum Beitreten scannen</string>
-    <string name="lt_qr_desc">Scanne ihn in SimpMusic oder mit der Kamera-App eines Handys, auf dem SimpMusic installiert ist. Alle müssen auf demselben Server sein.</string>
+    <string name="lt_qr_desc">Scanne ihn in Dino Music oder mit der Kamera-App eines Handys, auf dem Dino Music installiert ist. Alle müssen auf demselben Server sein.</string>
     <string name="lt_scan_qr">QR-Code scannen</string>
     <string name="lt_scan_qr_image">QR-Code aus einem Bild lesen</string>
     <string name="lt_scan_hint">Richte die Kamera auf den QR-Code des Raums</string>
     <string name="lt_scan_not_a_room">Dieser QR-Code gehört zu keinem Raum für Gemeinsam hören</string>
     <string name="lt_scan_unreadable">In diesem Bild wurde kein QR-Code für Gemeinsam hören gefunden</string>
-    <string name="lt_scan_camera_needed">SimpMusic nutzt die Kamera nur, um den QR-Code des Raums zu scannen.</string>
+    <string name="lt_scan_camera_needed">Dino Music nutzt die Kamera nur, um den QR-Code des Raums zu scannen.</string>
     <string name="lt_scan_camera_blocked">Der Kamerazugriff ist für SimpMusic deaktiviert. Aktiviere ihn in den Einstellungen, um den Code zu scannen.</string>
     <string name="lt_already_in_room">Verlasse diesen Raum, bevor du einem anderen beitrittst</string>
     <string name="share_lyrics">Songtext teilen</string>

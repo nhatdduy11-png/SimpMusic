@@ -141,6 +141,7 @@ import com.maxrave.simpmusic.ui.screen.player.content.soundcloud.rememberSteadyP
 import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
 import com.maxrave.simpmusic.ui.theme.scaledSp
 import com.maxrave.simpmusic.ui.theme.seed
+import com.maxrave.simpmusic.ui.theme.smokedPanel
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.SoundCloudPlayerViewModel
 import com.maxrave.simpmusic.viewModel.UIEvent
@@ -416,7 +417,7 @@ private fun NowPlayingSoundCloudLayout(
                             "soundCloudArtwork_${id}_$page"
                         },
                     ) { page ->
-                        SoundCloudArtwork(
+                        PlayerCoverPage(
                             state = state,
                             actions = actions,
                             showVideo = showVideo,
@@ -428,7 +429,7 @@ private fun NowPlayingSoundCloudLayout(
                     }
                 }
             } else {
-                SoundCloudArtwork(
+                PlayerCoverPage(
                     state = state,
                     actions = actions,
                     showVideo = showVideo,
@@ -623,7 +624,9 @@ private fun NowPlayingSoundCloudLayout(
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .onSizeChanged { lowerBlockHeight.intValue = it.height }
-                        .padding(bottom = CARD_PADDING),
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
+                        .smokedPanel()
+                        .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // Height reserved whether or not a comment is up, so the waveform never moves.
@@ -697,7 +700,8 @@ private fun NowPlayingSoundCloudLayout(
                         .fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.navigationBars)
                         .height(ACTION_ROW_HEIGHT)
-                        .padding(horizontal = 8.dp),
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                        .smokedPanel(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -799,12 +803,12 @@ private fun SoundCloudPlaybackStatus(state: NowPlayingContentState) = LeftToRigh
  * the app's seed colour for the whole video.
  */
 @Composable
-private fun SoundCloudArtwork(
+internal fun PlayerCoverPage(
     state: NowPlayingContentState,
     actions: NowPlayingContentActions,
     showVideo: Boolean,
     showSubtitle: Boolean,
-    lowerBlockHeight: IntState,
+    lowerBlockHeight: IntState? = null,
     modifier: Modifier = Modifier,
     page: Int? = null,
 ) {
@@ -865,26 +869,28 @@ private fun SoundCloudArtwork(
         // copy is fully transparent, so it leaves no seam (ArtistScreen's header does the same). It fades
         // with the cover, so a canvas or a video that takes over gets the scrim alone. Below Android 12
         // blur is a no-op and the copy matches the cover.
-        val scrim = MaterialTheme.colorScheme.scrim
-        val lowerBlur =
-            remember(lowerBlockHeight, scrim) {
-                Modifier
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        val lineY = lyricLineY(lowerBlockHeight.intValue)
-                        drawRect(
-                            brush = smoothScrimBrush(from = scrim.copy(alpha = 0f), to = scrim, startY = lineY - LOWER_FADE_BAND.toPx(), endY = lineY),
-                            blendMode = BlendMode.DstIn,
-                        )
-                    }.blur(LOWER_BLUR)
-            }
-        AsyncImage(
-            model = request,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().alpha(coverAlpha).then(lowerBlur),
-        )
+        if (lowerBlockHeight != null) {
+            val scrim = MaterialTheme.colorScheme.scrim
+            val lowerBlur =
+                remember(lowerBlockHeight, scrim) {
+                    Modifier
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            val lineY = lyricLineY(lowerBlockHeight.intValue)
+                            drawRect(
+                                brush = smoothScrimBrush(from = scrim.copy(alpha = 0f), to = scrim, startY = lineY - LOWER_FADE_BAND.toPx(), endY = lineY),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }.blur(LOWER_BLUR)
+                }
+            AsyncImage(
+                model = request,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().alpha(coverAlpha).then(lowerBlur),
+            )
+        }
         if (showCurrentVideo) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLowest)) {
                 // A frame of the video's own shape, as M3 Expressive and the Apple Music style give
@@ -893,7 +899,7 @@ private fun SoundCloudArtwork(
                 // the scrim, and Desktop letterboxed the picture across the whole card. The frame fits
                 // above the lower block, and stays centred in the card unless that would run it under.
                 val ratio = state.videoAspectRatio.takeIf { it > 0f } ?: (16f / 9)
-                val lowerBlock = with(LocalDensity.current) { lowerBlockHeight.intValue.toDp() }
+                val lowerBlock = with(LocalDensity.current) { (lowerBlockHeight?.intValue ?: 0).toDp() }
                 val zone = (maxHeight - lowerBlock).coerceAtLeast(0.dp)
                 val frameHeight = minOf(maxWidth / ratio, zone)
                 val frameTop = minOf((maxHeight - frameHeight) / 2, zone - frameHeight).coerceAtLeast(0.dp)
@@ -1044,7 +1050,7 @@ private fun RoundButtonSurface(
     // A 1dp highlight, as on the other small round glass buttons: a circle this size catches only a
     // short arc of the default directional rim and reads as rimless.
     LiquidGlassContainer(backdrop = backdrop, modifier = Modifier.size(size), highlight = Highlight(width = 1.dp)) {
-        IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxSize(), content = content)
+        IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxSize().smokedPanel(CircleShape), content = content)
     }
 }
 
@@ -1224,7 +1230,7 @@ private val LYRIC_STRIP_SPACING = 4.dp
 // the scheme's scrim (the owner's call, so the white line reads on any cover). Both ramp in over this
 // band above the line; the scrim then keeps darkening down to the bottom.
 private val LOWER_FADE_BAND = 80.dp
-private val LOWER_BLUR = 32.dp
+private val LOWER_BLUR = 56.dp
 private const val LOWER_SCRIM_AT_LINE = 0.6f
 private const val LOWER_SCRIM_AT_BOTTOM = 0.85f
 private val COMMENT_BOX_HEIGHT = 40.dp

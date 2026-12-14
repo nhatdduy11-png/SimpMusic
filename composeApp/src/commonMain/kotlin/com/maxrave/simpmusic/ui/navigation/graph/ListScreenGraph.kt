@@ -6,6 +6,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.toRoute
+import com.maxrave.simpmusic.ui.component.CoverPage
 import com.maxrave.simpmusic.ui.navigation.destination.list.AlbumDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.ArtistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.BrowseDestination
@@ -30,29 +31,35 @@ fun NavGraphBuilder.listScreenGraph(
 ) {
     screen<AlbumDestination> { entry ->
         val data = entry.toRoute<AlbumDestination>()
-        ForceDarkContent {
-            AlbumScreen(
-                browseId = data.browseId,
-                navController = navController,
-            )
+        CoverPage(data.browseId) {
+            ForceDarkContent {
+                AlbumScreen(
+                    browseId = data.browseId,
+                    navController = navController,
+                )
+            }
         }
     }
     screen<ArtistDestination> { entry ->
         val data = entry.toRoute<ArtistDestination>()
-        ForceDarkContent {
-            ArtistScreen(
-                channelId = data.channelId,
-                navController = navController,
-            )
+        CoverPage(data.channelId) {
+            ForceDarkContent {
+                ArtistScreen(
+                    channelId = data.channelId,
+                    navController = navController,
+                )
+            }
         }
     }
     screen<LocalPlaylistDestination> { entry ->
         val data = entry.toRoute<LocalPlaylistDestination>()
-        ForceDarkContent {
-            LocalPlaylistScreen(
-                id = data.id,
-                navController = navController,
-            )
+        CoverPage(data.id.toString()) {
+            ForceDarkContent {
+                LocalPlaylistScreen(
+                    id = data.id,
+                    navController = navController,
+                )
+            }
         }
     }
     screen<MoreAlbumsDestination> { entry ->
@@ -76,21 +83,25 @@ fun NavGraphBuilder.listScreenGraph(
     }
     screen<PlaylistDestination> { entry ->
         val data = entry.toRoute<PlaylistDestination>()
-        ForceDarkContent {
-            PlaylistScreen(
-                playlistId = data.playlistId,
-                isYourYouTubePlaylist = data.isYourYouTubePlaylist,
-                navController = navController,
-            )
+        CoverPage(data.playlistId) {
+            ForceDarkContent {
+                PlaylistScreen(
+                    playlistId = data.playlistId,
+                    isYourYouTubePlaylist = data.isYourYouTubePlaylist,
+                    navController = navController,
+                )
+            }
         }
     }
     screen<PodcastDestination> { entry ->
         val data = entry.toRoute<PodcastDestination>()
-        ForceDarkContent {
-            PodcastScreen(
-                podcastId = data.podcastId,
-                navController = navController,
-            )
+        CoverPage(data.podcastId) {
+            ForceDarkContent {
+                PodcastScreen(
+                    podcastId = data.podcastId,
+                    navController = navController,
+                )
+            }
         }
     }
 }

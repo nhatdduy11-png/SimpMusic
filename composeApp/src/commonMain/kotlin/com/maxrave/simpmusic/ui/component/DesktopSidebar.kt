@@ -288,16 +288,12 @@ fun DesktopSidebar(
                 }
             }
             items(shown, key = { it.key }) { item ->
-                SidebarLibraryRow(
-                    title = item.title,
-                    subtitle = item.subtitleText(),
-                    pinned = false,
+                SavedLibraryRow(
+                    item = item,
                     playing = item.queueId != null && item.queueId.removePrefix("VL") == playingQueueId,
                     collapsed = collapsed,
                     onClick = { navController.navigate(item.destination) },
-                ) {
-                    SidebarCover(item)
-                }
+                )
             }
             item { Spacer(Modifier.height(8.dp)) }
         }
@@ -380,7 +376,7 @@ private class PinnedCollection(
     val icon: @Composable () -> Unit,
 )
 
-private fun LibrarySidebarKind.chipLabel(): StringResource =
+internal fun LibrarySidebarKind.chipLabel(): StringResource =
     when (this) {
         LibrarySidebarKind.PLAYLIST -> Res.string.playlists
         LibrarySidebarKind.ARTIST -> Res.string.artists
@@ -653,6 +649,23 @@ private fun LibraryFilterRow(
             }
         }
     }
+}
+
+@Composable
+internal fun SavedLibraryRow(
+    item: LibrarySidebarItem,
+    playing: Boolean,
+    collapsed: Boolean = false,
+    onClick: () -> Unit,
+) {
+    SidebarLibraryRow(
+        title = item.title,
+        subtitle = item.subtitleText(),
+        pinned = false,
+        playing = playing,
+        collapsed = collapsed,
+        onClick = onClick,
+    ) { SidebarCover(item) }
 }
 
 @Composable
